@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vitalstral"
+version = "0.1.0"
+description = "Offline validation and forecasting benchmarks for open source wearable recovery modeling."
+requires-python = ">=3.11"
+dependencies = [
+    "pandas==2.2.3",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "scikit-learn>=1.4",
+    "xgboost>=2.0",
+    "pyarrow>=15.0",
+    "pytest>=8.0",
+    "torch>=2.4",
+    "safetensors>=0.4",
+    "huggingface_hub>=0.23",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

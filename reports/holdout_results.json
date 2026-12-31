@@ -1,0 +1,337 @@
+{
+  "git_revision": "uncommitted",
+  "holdout_start": "2025-04-25",
+  "holdout_end": "2025-11-22",
+  "frozen_config": {
+    "selected_on": "validation iloc[634:845] (2024-09-26 to 2025-04-24) only; holdout iloc[845:1057] untouched",
+    "targets": {
+      "night_rmssd": {
+        "tabular_models": [
+          {
+            "name": "ridge_hist_log",
+            "model_kind": "ridge",
+            "include_training": false,
+            "log_transform": true,
+            "alpha": 20.0,
+            "residual_col": null
+          },
+          {
+            "name": "huber_hist_train_resid_med7",
+            "model_kind": "huber",
+            "include_training": true,
+            "log_transform": false,
+            "alpha": 50.0,
+            "residual_col": "med7"
+          }
+        ],
+        "timestral_models": [
+          {
+            "name": "timestral_5m_ctx112_log",
+            "context_len": 112,
+            "log_transform": true
+          },
+          {
+            "name": "timestral_5m_ctx56_nan",
+            "context_len": 56,
+            "log_transform": false
+          }
+        ]
+      },
+      "rmssd": {
+        "tabular_models": [
+          {
+            "name": "huber_hist_train_resid_med7",
+            "model_kind": "huber",
+            "include_training": true,
+            "log_transform": false,
+            "alpha": 50.0,
+            "residual_col": "med7"
+          },
+          {
+            "name": "huber_hist_resid_med7",
+            "model_kind": "huber",
+            "include_training": false,
+            "log_transform": false,
+            "alpha": 50.0,
+            "residual_col": "med7"
+          }
+        ],
+        "timestral_models": [
+          {
+            "name": "timestral_5m_ctx28_nan",
+            "context_len": 28,
+            "log_transform": false
+          },
+          {
+            "name": "timestral_5m_ctx56_nan",
+            "context_len": 56,
+            "log_transform": false
+          }
+        ]
+      },
+      "mean_hr": {
+        "tabular_models": [
+          {
+            "name": "huber_hist_raw",
+            "model_kind": "huber",
+            "include_training": false,
+            "log_transform": false,
+            "alpha": 20.0,
+            "residual_col": null
+          },
+          {
+            "name": "ridge_hist_resid_med7",
+            "model_kind": "ridge",
+            "include_training": false,
+            "log_transform": false,
+            "alpha": 50.0,
+            "residual_col": "med7"
+          }
+        ],
+        "timestral_models": [
+          {
+            "name": "timestral_5m_ctx56_nan",
+            "context_len": 56,
+            "log_transform": false
+          }
+        ]
+      }
+    }
+  },
+  "results": {
+    "night_rmssd": [
+      {
+        "model": "baseline_last",
+        "n": 196,
+        "mae": 7.255,
+        "bias": -0.031,
+        "diff_vs_med7": 0.962,
+        "ci_lo": 0.161,
+        "ci_hi": 1.633
+      },
+      {
+        "model": "baseline_med7",
+        "n": 196,
+        "mae": 6.293,
+        "bias": -0.176,
+        "diff_vs_med7": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.0
+      },
+      {
+        "model": "baseline_med28",
+        "n": 196,
+        "mae": 5.753,
+        "bias": -0.375,
+        "diff_vs_med7": -0.541,
+        "ci_lo": -0.99,
+        "ci_hi": -0.056
+      },
+      {
+        "model": "baseline_ewma7",
+        "n": 196,
+        "mae": 5.813,
+        "bias": -0.14,
+        "diff_vs_med7": -0.48,
+        "ci_lo": -0.974,
+        "ci_hi": -0.043
+      },
+      {
+        "model": "ridge_hist_log",
+        "n": 196,
+        "mae": 5.676,
+        "bias": 0.84,
+        "diff_vs_med7": -0.617,
+        "ci_lo": -1.182,
+        "ci_hi": -0.116,
+        "latency_ms": 0.04
+      },
+      {
+        "model": "huber_hist_train_resid_med7",
+        "n": 196,
+        "mae": 5.965,
+        "bias": 0.878,
+        "diff_vs_med7": -0.328,
+        "ci_lo": -0.824,
+        "ci_hi": 0.137,
+        "latency_ms": 0.04
+      },
+      {
+        "model": "timestral_5m_ctx112_log",
+        "n": 196,
+        "mae": 5.715,
+        "bias": -0.373,
+        "diff_vs_med7": -0.578,
+        "ci_lo": -1.11,
+        "ci_hi": -0.075,
+        "iv_coverage": 0.781,
+        "iv_width": 18.746,
+        "latency_ms": 12.96
+      },
+      {
+        "model": "timestral_5m_ctx56_nan",
+        "n": 196,
+        "mae": 5.772,
+        "bias": -0.096,
+        "diff_vs_med7": -0.521,
+        "ci_lo": -1.019,
+        "ci_hi": -0.044,
+        "iv_coverage": 0.776,
+        "iv_width": 18.784,
+        "latency_ms": 10.93
+      }
+    ],
+    "rmssd": [
+      {
+        "model": "baseline_last",
+        "n": 202,
+        "mae": 14.723,
+        "bias": 0.151,
+        "diff_vs_med7": 1.546,
+        "ci_lo": -0.595,
+        "ci_hi": 3.023
+      },
+      {
+        "model": "baseline_med7",
+        "n": 202,
+        "mae": 13.177,
+        "bias": -0.035,
+        "diff_vs_med7": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.0
+      },
+      {
+        "model": "baseline_med28",
+        "n": 202,
+        "mae": 13.917,
+        "bias": 1.689,
+        "diff_vs_med7": 0.74,
+        "ci_lo": -1.217,
+        "ci_hi": 3.561
+      },
+      {
+        "model": "baseline_ewma7",
+        "n": 202,
+        "mae": 12.302,
+        "bias": 0.223,
+        "diff_vs_med7": -0.876,
+        "ci_lo": -1.603,
+        "ci_hi": -0.277
+      },
+      {
+        "model": "huber_hist_train_resid_med7",
+        "n": 202,
+        "mae": 12.861,
+        "bias": 4.481,
+        "diff_vs_med7": -0.317,
+        "ci_lo": -1.402,
+        "ci_hi": 0.589,
+        "latency_ms": 0.05
+      },
+      {
+        "model": "huber_hist_resid_med7",
+        "n": 202,
+        "mae": 12.569,
+        "bias": 3.125,
+        "diff_vs_med7": -0.609,
+        "ci_lo": -1.608,
+        "ci_hi": 0.173,
+        "latency_ms": 0.03
+      },
+      {
+        "model": "timestral_5m_ctx28_nan",
+        "n": 202,
+        "mae": 11.929,
+        "bias": 0.508,
+        "diff_vs_med7": -1.249,
+        "ci_lo": -2.37,
+        "ci_hi": -0.321,
+        "iv_coverage": 0.767,
+        "iv_width": 37.944,
+        "latency_ms": 12.95
+      },
+      {
+        "model": "timestral_5m_ctx56_nan",
+        "n": 202,
+        "mae": 12.102,
+        "bias": 0.702,
+        "diff_vs_med7": -1.076,
+        "ci_lo": -2.255,
+        "ci_hi": -0.099,
+        "iv_coverage": 0.787,
+        "iv_width": 37.807,
+        "latency_ms": 12.08
+      }
+    ],
+    "mean_hr": [
+      {
+        "model": "baseline_last",
+        "n": 202,
+        "mae": 3.725,
+        "bias": 0.021,
+        "diff_vs_med7": -0.404,
+        "ci_lo": -1.501,
+        "ci_hi": 0.391
+      },
+      {
+        "model": "baseline_med7",
+        "n": 202,
+        "mae": 4.129,
+        "bias": -0.117,
+        "diff_vs_med7": 0.0,
+        "ci_lo": 0.0,
+        "ci_hi": 0.0
+      },
+      {
+        "model": "baseline_med28",
+        "n": 202,
+        "mae": 5.079,
+        "bias": -1.002,
+        "diff_vs_med7": 0.95,
+        "ci_lo": -0.24,
+        "ci_hi": 2.603
+      },
+      {
+        "model": "baseline_ewma7",
+        "n": 202,
+        "mae": 3.766,
+        "bias": 0.041,
+        "diff_vs_med7": -0.363,
+        "ci_lo": -0.759,
+        "ci_hi": -0.077
+      },
+      {
+        "model": "huber_hist_raw",
+        "n": 202,
+        "mae": 3.406,
+        "bias": -1.034,
+        "diff_vs_med7": -0.723,
+        "ci_lo": -1.335,
+        "ci_hi": -0.315,
+        "latency_ms": 0.08
+      },
+      {
+        "model": "ridge_hist_resid_med7",
+        "n": 202,
+        "mae": 3.42,
+        "bias": -0.679,
+        "diff_vs_med7": -0.709,
+        "ci_lo": -1.331,
+        "ci_hi": -0.309,
+        "latency_ms": 0.04
+      },
+      {
+        "model": "timestral_5m_ctx56_nan",
+        "n": 202,
+        "mae": 3.452,
+        "bias": -0.203,
+        "diff_vs_med7": -0.677,
+        "ci_lo": -1.428,
+        "ci_hi": -0.147,
+        "iv_coverage": 0.777,
+        "iv_width": 10.368,
+        "latency_ms": 11.16
+      }
+    ]
+  }
+}

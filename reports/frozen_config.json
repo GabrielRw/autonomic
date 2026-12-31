@@ -1,0 +1,96 @@
+{
+  "selected_on": "validation iloc[634:845] (2024-09-26 to 2025-04-24) only; holdout iloc[845:1057] untouched",
+  "targets": {
+    "night_rmssd": {
+      "tabular_models": [
+        {
+          "name": "ridge_hist_log",
+          "model_kind": "ridge",
+          "include_training": false,
+          "log_transform": true,
+          "alpha": 20.0,
+          "residual_col": null
+        },
+        {
+          "name": "huber_hist_train_resid_med7",
+          "model_kind": "huber",
+          "include_training": true,
+          "log_transform": false,
+          "alpha": 50.0,
+          "residual_col": "med7"
+        }
+      ],
+      "timestral_models": [
+        {
+          "name": "timestral_5m_ctx112_log",
+          "context_len": 112,
+          "log_transform": true
+        },
+        {
+          "name": "timestral_5m_ctx56_nan",
+          "context_len": 56,
+          "log_transform": false
+        }
+      ]
+    },
+    "rmssd": {
+      "tabular_models": [
+        {
+          "name": "huber_hist_train_resid_med7",
+          "model_kind": "huber",
+          "include_training": true,
+          "log_transform": false,
+          "alpha": 50.0,
+          "residual_col": "med7"
+        },
+        {
+          "name": "huber_hist_resid_med7",
+          "model_kind": "huber",
+          "include_training": false,
+          "log_transform": false,
+          "alpha": 50.0,
+          "residual_col": "med7"
+        }
+      ],
+      "timestral_models": [
+        {
+          "name": "timestral_5m_ctx28_nan",
+          "context_len": 28,
+          "log_transform": false
+        },
+        {
+          "name": "timestral_5m_ctx56_nan",
+          "context_len": 56,
+          "log_transform": false
+        }
+      ]
+    },
+    "mean_hr": {
+      "tabular_models": [
+        {
+          "name": "huber_hist_raw",
+          "model_kind": "huber",
+          "include_training": false,
+          "log_transform": false,
+          "alpha": 20.0,
+          "residual_col": null
+        },
+        {
+          "name": "ridge_hist_resid_med7",
+          "model_kind": "ridge",
+          "include_training": false,
+          "log_transform": false,
+          "alpha": 50.0,
+          "residual_col": "med7"
+        }
+      ],
+      "timestral_models": [
+        {
+          "name": "timestral_5m_ctx56_nan",
+          "context_len": 56,
+          "log_transform": false
+        }
+      ]
+    }
+  }
+}

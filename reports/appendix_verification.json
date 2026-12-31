@@ -1,0 +1,47 @@
+{
+  "polar": {
+    "sha256": "733d964c649f97b493aad43f40c4b8363052e366f929d99a4c926d1afdf300e9",
+    "rows": 1057,
+    "start_date": "2023-01-01",
+    "end_date": "2025-11-22",
+    "split_dates": {
+      "dev_end": "2024-09-25",
+      "val_start": "2024-09-26",
+      "val_end": "2025-04-24",
+      "holdout_start": "2025-04-25",
+      "holdout_end": "2025-11-22"
+    },
+    "validation_baselines": {
+      "night_rmssd": {
+        "n": 200,
+        "mae": {
+          "last": 6.44,
+          "med7": 5.56,
+          "med28": 5.638
+        }
+      },
+      "rmssd": {
+        "n": 183,
+        "mae": {
+          "last": 16.48,
+          "med7": 13.377,
+          "med28": 13.626
+        }
+      },
+      "mean_hr": {
+        "n": 183,
+        "mae": {
+          "last": 3.242,
+          "med7": 2.873,
+          "med28": 2.928
+        }
+      }
+    }
+  },
+  "but_103001": {
+    "verified_files": 14,
+    "nights": 10,
+    "meals_before_cutoff": 85,
+    "nights_with_beats": 10
+  }
+}

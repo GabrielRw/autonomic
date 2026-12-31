@@ -1,0 +1,30 @@
+# Virtual environments and caches
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Raw and processed health data (never commit personal or study health data)
+data/
+*.csv
+*.parquet
+*.feather
+*.h5
+*.hdf5
+*.jsonl
+
+# Model weights and checkpoints
+models/
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+
+# OS and editor files
+.DS_Store
+.vscode/
+.idea/

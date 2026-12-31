@@ -1,0 +1,39 @@
+# Vitalstral Recovery
+
+Offline validation and forecasting benchmark for open source wearables. Evaluates whether `mistralai/Timestral-5M`, exercise logs, wearable daytime physiology, and meal logging improve next night HRV and resting heart rate forecasts over simple personal baselines.
+
+## Quick Summary
+
+* **Track A (`1000-days-of-hrv`, single participant, 1,057 days)**: On the single shot holdout (`2025-04-25` to `2025-11-22`), zero shot `Timestral-5M` outperformed `med7` on all three targets (`night_rmssd` 5.715 vs 6.293 ms, morning `rmssd` 11.929 vs 13.177 ms, morning `mean_hr` 3.452 vs 4.129 bpm), stayed well calibrated (76.7% to 78.7% coverage for 80% intervals), and avoided the regime shift bias seen in fitted linear models. A simple `EWMA7` baseline captured most of the point error improvement on `night_rmssd` and `rmssd`.
+* **Track B (`BUT CGM v1.0.0`, 58 clean participants, 475 nights with history)**: Adding manual meal logs did **not** reliably improve population level overnight RMSSD or HR forecasting beyond training or wearable physiology across any model family or sensitivity check (30/60 minute logging delays, 22:00 cutoff, strict/loose QC). On cold start night 0 (58 participants), pre cutoff wearable physiology plus exercise improved MAE noticeably while meal logs hurt.
+* **Key product timing finding**: **68.9%** of logged days in `BUT CGM` include a meal at or after 20:00 local time (median last meal hour: 20.83).
+
+See [reports/decision_summary.md](reports/decision_summary.md) for full decisions, tables, and recommendations.
+
+## Repository Layout
+
+* `src/vitalstral/`: data loaders (`data_polar.py`, `data_but_cgm.py`), beat quality and 5 minute RMSSD (`hrv_signals.py`), metrics and paired bootstrap (`metrics.py`), Track A models (`models_track_a.py`), and Track B features and grouped CV (`features_track_b.py`).
+* `scripts/`:
+  * `01_download_and_verify.py`: reproduces both handoff appendix checks.
+  * `download_but_csvs.py`: downloads the 966 lightweight `BUT CGM` CSVs (strictly excludes binary ECG/ACC HDF5 files) and verifies SHA256 hashes.
+  * `02_audit_but_cohort.py`: full cohort coverage funnel, dinner timing, activity coverage, and `reports/dataset_audit.md`.
+  * `03_run_track_a.py`: Track A dev/val experiments (holdout untouched) and `reports/track_a_report.md`.
+  * `04_run_track_b.py`: Track B grouped CV ablations (`H` through `H+T+F+P`), sensitivities, and Timestral 15 minute physiology check.
+  * `05_evaluate_holdout.py`: single shot holdout evaluation using `reports/frozen_config.json`.
+* `tests/`: unit and invariant tests for midnight crossings, repeated participant ID grouping, missing calendar days, HRV gap non bridging, and strict post cutoff leakage.
+* `reports/`: generated audit, benchmark, environment, and decision reports (no raw health data).
+
+## Privacy
+
+Raw and processed health data (`data/`, `*.csv`, `*.parquet`) plus local caches (`.venv/`, `.cache/`) are strictly excluded via `.gitignore`. Never commit personal or study health records.
+
+## Reproducibility Commands
+
+```bash
+.venv/bin/python scripts/01_download_and_verify.py
+.venv/bin/python scripts/02_audit_but_cohort.py
+.venv/bin/python scripts/03_run_track_a.py
+.venv/bin/python scripts/04_run_track_b.py
+.venv/bin/python scripts/05_evaluate_holdout.py
+.venv/bin/pytest -v
+```

@@ -1,0 +1,236 @@
+{
+  "but_cgm_version": "1.0.0",
+  "license": "CC BY 4.0",
+  "hash_check": {
+    "verified_files": 966,
+    "missing_target_files": 0,
+    "mismatched_files": []
+  },
+  "total_recordings": 65,
+  "unique_participants": 60,
+  "repeated_participants": {
+    "154": 4,
+    "155": 3
+  },
+  "watch_brands": {
+    "watch": {
+      "Garmin": 39,
+      "Apple": 10,
+      "Samsung": 7,
+      "Coros": 5,
+      "Suunto": 2,
+      "Polar": 1,
+      "0": 1
+    }
+  },
+  "meal_timing": {
+    "n_meal_events": 4286,
+    "n_days_with_meals": 663,
+    "days_with_meal_at_or_after_20": 457,
+    "pct_days_with_meal_at_or_after_20": 68.9,
+    "days_with_meal_at_or_after_22": 151,
+    "pct_days_with_meal_at_or_after_22": 22.8,
+    "median_last_meal_hour": 20.83,
+    "p75_last_meal_hour": 21.83,
+    "p90_last_meal_hour": 22.67
+  },
+  "activity_stats": {
+    "total_activities": 754,
+    "with_any_zone": 558,
+    "pct_with_zones": 74.0,
+    "activity_classes": {
+      "other": 79,
+      "endurance": 568,
+      "strength": 107
+    },
+    "top_10_types": {
+      "Walking": 234,
+      "Running": 175,
+      "Strength Training": 84,
+      "Cycling": 70,
+      "Indoor Cycling": 63,
+      "Orienteering": 18,
+      "Mountain Biking": 17,
+      "Hunting": 16,
+      "Swimming": 12,
+      "Climbing": 10
+    }
+  },
+  "sleep_handling_eligible_nights": {
+    "0.0": 318,
+    "1.0": 215
+  },
+  "sleep_duration_diff_gt_1min": 7,
+  "cohort_audit": {
+    "cutoff_20_standard": {
+      "cutoff_hour": 20,
+      "rule": "standard",
+      "eligible_nights_clean_beats": 533,
+      "eligible_participants_clean_beats": 58,
+      "eligible_recordings_clean_beats": 62,
+      "nights_with_prior_history": 475,
+      "participants_with_prior_history": 58,
+      "nights_with_prior_and_pre_cutoff_meal": 471,
+      "participants_with_prior_and_pre_cutoff_meal": 58,
+      "exclusions": {
+        "missing_sleep_records": 2,
+        "excluded_no_beats_in_sleep": 54,
+        "excluded_insufficient_clean_windows": 11,
+        "excluded_implausible_sleep_duration": 2,
+        "excluded_sleep_started_before_cutoff": 4,
+        "excluded_sleep_started_at_or_after_06": 6
+      },
+      "median_rmssd_5m": 54.14,
+      "median_hr": 55.1,
+      "median_valid_window_frac": 1.0
+    },
+    "cutoff_20_strict": {
+      "cutoff_hour": 20,
+      "rule": "strict",
+      "eligible_nights_clean_beats": 511,
+      "eligible_participants_clean_beats": 58,
+      "eligible_recordings_clean_beats": 62,
+      "nights_with_prior_history": 453,
+      "participants_with_prior_history": 57,
+      "nights_with_prior_and_pre_cutoff_meal": 449,
+      "participants_with_prior_and_pre_cutoff_meal": 57,
+      "exclusions": {
+        "excluded_insufficient_clean_windows": 33,
+        "missing_sleep_records": 2,
+        "excluded_no_beats_in_sleep": 54,
+        "excluded_implausible_sleep_duration": 2,
+        "excluded_sleep_started_before_cutoff": 4,
+        "excluded_sleep_started_at_or_after_06": 6
+      },
+      "median_rmssd_5m": 50.87,
+      "median_hr": 55.31,
+      "median_valid_window_frac": 1.0
+    },
+    "cutoff_20_loose": {
+      "cutoff_hour": 20,
+      "rule": "loose",
+      "eligible_nights_clean_beats": 540,
+      "eligible_participants_clean_beats": 58,
+      "eligible_recordings_clean_beats": 62,
+      "nights_with_prior_history": 482,
+      "participants_with_prior_history": 58,
+      "nights_with_prior_and_pre_cutoff_meal": 478,
+      "participants_with_prior_and_pre_cutoff_meal": 58,
+      "exclusions": {
+        "missing_sleep_records": 2,
+        "excluded_no_beats_in_sleep": 54,
+        "excluded_insufficient_clean_windows": 4,
+        "excluded_implausible_sleep_duration": 2,
+        "excluded_sleep_started_before_cutoff": 4,
+        "excluded_sleep_started_at_or_after_06": 6
+      },
+      "median_rmssd_5m": 58.32,
+      "median_hr": 55.53,
+      "median_valid_window_frac": 1.0
+    },
+    "cutoff_22_standard": {
+      "cutoff_hour": 22,
+      "rule": "standard",
+      "eligible_nights_clean_beats": 497,
+      "eligible_participants_clean_beats": 58,
+      "eligible_recordings_clean_beats": 62,
+      "nights_with_prior_history": 439,
+      "participants_with_prior_history": 58,
+      "nights_with_prior_and_pre_cutoff_meal": 437,
+      "participants_with_prior_and_pre_cutoff_meal": 58,
+      "exclusions": {
+        "excluded_sleep_started_before_cutoff": 43,
+        "missing_sleep_records": 2,
+        "excluded_no_beats_in_sleep": 52,
+        "excluded_insufficient_clean_windows": 10,
+        "excluded_implausible_sleep_duration": 2,
+        "excluded_sleep_started_at_or_after_06": 6
+      },
+      "median_rmssd_5m": 54.11,
+      "median_hr": 55.08,
+      "median_valid_window_frac": 1.0
+    }
+  },
+  "n_recordings_with_parse_issues": 11,
+  "sample_parse_issues": [
+    {
+      "rec_id": "105001",
+      "issues": [
+        "sleep_missing_field:row_4",
+        "sleep_missing_field:row_9"
+      ]
+    },
+    {
+      "rec_id": "109001",
+      "issues": [
+        "sleep_missing_field:row_4",
+        "sleep_missing_field:row_5",
+        "sleep_missing_field:row_6",
+        "sleep_missing_field:row_7",
+        "sleep_missing_field:row_8"
+      ]
+    },
+    {
+      "rec_id": "110001",
+      "issues": [
+        "missing_sleep_file"
+      ]
+    },
+    {
+      "rec_id": "112001",
+      "issues": [
+        "sleep_missing_field:row_7",
+        "sleep_missing_field:row_8"
+      ]
+    },
+    {
+      "rec_id": "114001",
+      "issues": [
+        "sleep_missing_field:row_2",
+        "sleep_missing_field:row_7"
+      ]
+    },
+    {
+      "rec_id": "130001",
+      "issues": [
+        "sleep_missing_field:row_8"
+      ]
+    },
+    {
+      "rec_id": "133001",
+      "issues": [
+        "sleep_missing_field:row_7",
+        "sleep_missing_field:row_9"
+      ]
+    },
+    {
+      "rec_id": "135001",
+      "issues": [
+        "missing_activities_file"
+      ]
+    },
+    {
+      "rec_id": "136001",
+      "issues": [
+        "sleep_missing_field:row_1",
+        "sleep_missing_field:row_2",
+        "sleep_missing_field:row_3",
+        "sleep_missing_field:row_9"
+      ]
+    },
+    {
+      "rec_id": "156001",
+      "issues": [
+        "sleep_missing_field:row_5"
+      ]
+    },
+    {
+      "rec_id": "158001",
+      "issues": [
+        "missing_sleep_file",
+        "missing_meals_file",
+        "missing_activities_file"
+      ]
+    }
+  ]
+}
