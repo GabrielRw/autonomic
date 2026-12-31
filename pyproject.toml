@@ -35,8 +35,14 @@ ecg = [
     "h5py>=3.10",
 ]
 
+[project.scripts]
+autonomic-app = "autonomic.web:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+autonomic = ["static/*.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

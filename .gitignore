@@ -9,6 +9,7 @@ __pycache__/
 
 # Raw and processed health data (never commit personal or study health data)
 data/
+.autonomic_pilot/
 *.csv
 *.parquet
 *.feather

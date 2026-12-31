@@ -25,6 +25,22 @@ An open source, leak free offline benchmark and local first silent pilot engine 
 * **Upstream signal bug caught before modeling:** In `BUT CGM`, `RR[i]` is the forward interval `QRS[i+1] - QRS[i]` (with a trailing `HR=0.00, RR=0` row per daily file). Enforcing forward QRS sample adjacency prevents false beat rejections and guarantees gaps are never bridged.
 * **Subjective feelings need dedicated ratings:** Same day within person deviations in `LifeSnaps` Fitbit `rmssd`, `resting_hr`, and `nremhr` showed near zero Spearman correlation with binary EMA mood reports (`RESTED/RELAXED` rho `+0.012` for `rmssd`). The local pilot engine enforces a 1 to 5 morning rating gate before revealing any prior evening forecast.
 
+## Web App (Autonomic Studio)
+
+Launch the local first web app (powered by unmodified `mistralai/Timestral-5M` weights when cached locally, with automatic statistical fallbacks when weights are absent):
+
+```bash
+PYTHONPATH=src .venv/bin/python -m autonomic.web
+```
+
+Open `http://127.0.0.1:8765` to explore three interactive workflows on either the built in 60 day synthetic athlete demo or your own wearable CSV or JSON export:
+
+* **Blind Morning Check In:** generates a causal bedtime cutoff forecast locked behind a 1 to 5 subjective energy rating gate before revealing the 80% prediction interval.
+* **History Repair:** fills interior missing HRV or resting HR gaps with bidirectional uncertainty bands, simulates 5 day gap benchmarks, and exports a CSV with explicit `is_imputed` flags.
+* **Episode Review:** detects contiguous recovery dips strictly from causal 28 day median z scores.
+
+For commercial integration ideas and outreach templates, see [docs/b2b_use_cases.md](docs/b2b_use_cases.md).
+
 ## Reports & Artifacts
 
 * [reports/decision_summary.md](reports/decision_summary.md): executive verdicts, recommendations, and limitations across all 4 tracks.
@@ -38,7 +54,7 @@ An open source, leak free offline benchmark and local first silent pilot engine 
 
 ## Repository Layout
 
-* `src/autonomic/`: data loaders (`data_polar.py`, `data_but_cgm.py`, `data_lifesnaps.py`), beat quality and 5 minute RMSSD (`hrv_signals.py`), metrics and paired bootstraps (`metrics.py`), Track A models (`models_track_a.py`), Track B grouped CV (`features_track_b.py`), Track D windows and purged splits (`track_d_events.py`), and the local first silent pilot engine (`pilot.py`).
+* `src/autonomic/`: data loaders (`data_polar.py`, `data_but_cgm.py`, `data_lifesnaps.py`), beat quality and 5 minute RMSSD (`hrv_signals.py`), metrics and paired bootstraps (`metrics.py`), Track A models (`models_track_a.py`), Track B grouped CV (`features_track_b.py`), Track D windows and purged splits (`track_d_events.py`), the local first silent pilot engine (`pilot.py`), and the local web app (`web.py` + `static/index.html`).
 * `scripts/`:
   * `01_download_and_verify.py`: reproduces initial verification baselines and `103001` sample check.
   * `download_but_csvs.py`: downloads the 966 lightweight `BUT CGM` CSVs (excludes multi GB binary ECG/ACC HDF5 files) and verifies SHA256 hashes.
