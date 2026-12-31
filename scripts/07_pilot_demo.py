@@ -13,7 +13,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from vitalstral.pilot import PilotStore, forecast_recovery_evening
+from autonomic.pilot import PilotStore, forecast_recovery_evening
 
 
 def main() -> None:

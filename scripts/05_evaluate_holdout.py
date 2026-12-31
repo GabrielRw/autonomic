@@ -17,7 +17,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from vitalstral.data_polar import (
+from autonomic.data_polar import (
     HOLDOUT_START_IDX,
     TARGETS,
     VAL_END_IDX,
@@ -26,15 +26,15 @@ from vitalstral.data_polar import (
     eligible_val_mask,
     load_polar_dataframe,
 )
-from vitalstral.manifest import git_revision, save_json
-from vitalstral.metrics import (
+from autonomic.manifest import git_revision, save_json
+from autonomic.metrics import (
     interval_metrics,
     mae,
     moving_block_bootstrap_diff,
     per_month_mae,
     signed_bias,
 )
-from vitalstral.models_track_a import (
+from autonomic.models_track_a import (
     compute_conformal_interval_delta,
     extract_quantile_indices,
     fit_predict_tabular,

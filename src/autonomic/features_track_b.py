@@ -19,14 +19,14 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBRegressor
 
-from vitalstral.data_but_cgm import (
+from autonomic.data_but_cgm import (
     aggregate_meal_events,
     load_recording_activities,
     load_recording_beats,
     load_recording_meals,
     load_recording_sleep,
 )
-from vitalstral.hrv_signals import QUALITY_RULES, compute_windowed_hrv
+from autonomic.hrv_signals import QUALITY_RULES, compute_windowed_hrv
 
 FEATURE_GROUPS: dict[str, list[str]] = {
     "H": [

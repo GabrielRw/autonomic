@@ -1,4 +1,4 @@
-# Vitalstral Recovery: Track A Longitudinal Forecasting Report
+# Autonomic: Track A Longitudinal Forecasting Report
 
 Dataset: `1000-days-of-hrv` (1,057 consecutive calendar dates, 2023 to 2025, single participant).
 Development period: `2023-01-01` through `2024-09-25`.

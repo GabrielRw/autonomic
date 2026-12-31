@@ -1,4 +1,4 @@
-# Vitalstral Recovery
+# Autonomic
 
 Offline validation and forecasting benchmark for open source wearables. Evaluates whether `mistralai/Timestral-5M`, exercise logs, wearable daytime physiology, and meal logging improve next night HRV and resting heart rate forecasts over simple personal baselines.
 
@@ -12,7 +12,7 @@ See [reports/decision_summary.md](reports/decision_summary.md) for full decision
 
 ## Repository Layout
 
-* `src/vitalstral/`: data loaders (`data_polar.py`, `data_but_cgm.py`), beat quality and 5 minute RMSSD (`hrv_signals.py`), metrics and paired bootstrap (`metrics.py`), Track A models (`models_track_a.py`), and Track B features and grouped CV (`features_track_b.py`).
+* `src/autonomic/`: data loaders (`data_polar.py`, `data_but_cgm.py`), beat quality and 5 minute RMSSD (`hrv_signals.py`), metrics and paired bootstrap (`metrics.py`), Track A models (`models_track_a.py`), and Track B features and grouped CV (`features_track_b.py`).
 * `scripts/`:
   * `01_download_and_verify.py`: reproduces both handoff appendix checks.
   * `download_but_csvs.py`: downloads the 966 lightweight `BUT CGM` CSVs (strictly excludes binary ECG/ACC HDF5 files) and verifies SHA256 hashes.
@@ -22,7 +22,7 @@ See [reports/decision_summary.md](reports/decision_summary.md) for full decision
   * `05_evaluate_holdout.py`: single shot holdout evaluation using `reports/frozen_config.json`.
   * `06_audit_raw_ecg.py`: spot audit of automated QRS detections against raw 1,000 Hz ECG waveforms on 3 contrasting nights.
   * `07_pilot_demo.py`: offline dry run of the silent personal pilot workflow on synthetic data.
-* `src/vitalstral/pilot.py`: local first personal pilot engine with wearable CSV/JSON parsers, bedtime relative evening cutoffs, cold start shrinkage, `Timestral-5M` inference, immutable forecast logging, morning 1 to 5 rating gate, and full local purge.
+* `src/autonomic/pilot.py`: local first personal pilot engine with wearable CSV/JSON parsers, bedtime relative evening cutoffs, cold start shrinkage, `Timestral-5M` inference, immutable forecast logging, morning 1 to 5 rating gate, and full local purge.
 * `tests/`: unit and invariant tests for midnight crossings, repeated participant ID grouping, missing calendar days, HRV gap non bridging, strict post cutoff leakage, and pilot store gating.
 * `reports/`: generated audit, benchmark, environment, and decision reports (no raw health data).
 

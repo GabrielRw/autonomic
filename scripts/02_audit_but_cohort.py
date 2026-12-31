@@ -13,7 +13,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from vitalstral.data_but_cgm import (
+from autonomic.data_but_cgm import (
     aggregate_meal_events,
     build_recording_night_rows,
     load_recording_activities,
@@ -22,8 +22,8 @@ from vitalstral.data_but_cgm import (
     read_but_csv,
     sha256_file,
 )
-from vitalstral.hrv_signals import QUALITY_RULES
-from vitalstral.manifest import save_json
+from autonomic.hrv_signals import QUALITY_RULES
+from autonomic.manifest import save_json
 
 
 def verify_downloaded_hashes(but_root: Path) -> dict:
@@ -249,7 +249,7 @@ def main() -> None:
     std22 = audit_results["cutoff_22_standard"]
 
     md_lines = [
-        "# Vitalstral Recovery: Dataset Audit Report",
+        "# Autonomic: Dataset Audit Report",
         "",
         "Generated from verified local CSV downloads of `1000-days-of-hrv` and `BUT CGM v1.0.0` (CC BY 4.0). Raw binary ECG and accelerometer HDF5 files were intentionally excluded.",
         "",
@@ -303,7 +303,7 @@ def main() -> None:
         "",
         "## 6. Comparison of Open Source Wearable Dataset Candidates",
         "",
-        "| Dataset | Participants | Duration | Overnight HRV target | Meal logs | Exercise logs | Role in Vitalstral |",
+        "| Dataset | Participants | Duration | Overnight HRV target | Meal logs | Exercise logs | Role in Autonomic |",
         "|---|---:|---|---|---|---|---|",
         "| `1000-days-of-hrv` | 1 | 1,057 consecutive days | Polar nightly RMSSD + morning RMSSD and HR | None | Daily cardio and noncardio summaries (no intraday timestamps) | Primary Track A longitudinal benchmark |",
         "| `BUT CGM v1.0.0` | 60 (65 recordings) | ~10 days each | ECG derived beat to beat RR at 1,000 Hz | Timestamped foods and macros | Timestamped sports watch activities with CPET zones | Primary Track B combined food, training, and physiology benchmark |",

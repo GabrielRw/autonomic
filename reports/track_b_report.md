@@ -1,4 +1,4 @@
-# Vitalstral Recovery: Track B Food, Training, and Physiology Ablations
+# Autonomic: Track B Food, Training, and Physiology Ablations
 
 Dataset: `BUT CGM v1.0.0` (CC BY 4.0). All cross validation folds are grouped strictly by 3 digit participant ID so repeated recordings for participants 154 and 155 always stay in the same fold.
 Metric: equal weight per participant MAE (lower is better). Uncertainty: paired participant bootstrap with 5,000 resamples (95% CI).

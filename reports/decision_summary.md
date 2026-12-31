@@ -1,4 +1,4 @@
-# Vitalstral Recovery: Offline Validation Decision Summary
+# Autonomic: Offline Validation Decision Summary
 
 Date: 31 December 2026
 Datasets: `1000-days-of-hrv` (single participant, 1,057 consecutive calendar dates) and `BUT CGM v1.0.0` (CC BY 4.0, 60 participants across 65 recordings; 966 lightweight CSV files verified against `SHA256SUMS.txt`, raw ECG and ACC HDF5 excluded).

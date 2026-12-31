@@ -50,7 +50,7 @@ def download_one(root: Path, rel_path: str, expected_sha: str, retries: int = 3)
     last_err: Exception | None = None
     for attempt in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Vitalstral-Research/0.1"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Autonomic-Research/0.1"})
             with urllib.request.urlopen(req, timeout=60) as resp, tmp.open("wb") as out:
                 while True:
                     chunk = resp.read(256 * 1024)

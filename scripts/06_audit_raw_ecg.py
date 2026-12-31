@@ -24,8 +24,8 @@ from scipy.signal import butter, find_peaks, sosfiltfilt
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from vitalstral.data_but_cgm import parse_sha256sums, read_but_csv, sha256_file
-from vitalstral.hrv_signals import QUALITY_RULES, compute_beat_validity
+from autonomic.data_but_cgm import parse_sha256sums, read_but_csv, sha256_file
+from autonomic.hrv_signals import QUALITY_RULES, compute_beat_validity
 
 TARGETS = [
     {

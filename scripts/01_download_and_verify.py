@@ -1,4 +1,4 @@
-"""Reproduce both appendix checks from Vitalstral-Recovery-Handoff.md."""
+"""Reproduce both appendix verification checks."""
 
 from __future__ import annotations
 

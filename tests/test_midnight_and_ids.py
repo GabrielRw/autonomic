@@ -6,7 +6,7 @@ import pandas as pd
 import numpy as np
 from sklearn.model_selection import GroupKFold
 
-from vitalstral.data_but_cgm import (
+from autonomic.data_but_cgm import (
     detect_overlapping_sleep,
     load_recording_sleep,
 )

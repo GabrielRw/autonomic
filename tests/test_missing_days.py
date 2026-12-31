@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vitalstral.data_polar import (
+from autonomic.data_polar import (
     build_track_a_features,
     compute_age_of_last_reading,
     compute_baselines,

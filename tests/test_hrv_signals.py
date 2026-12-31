@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vitalstral.hrv_signals import QUALITY_RULES, compute_windowed_hrv
+from autonomic.hrv_signals import QUALITY_RULES, compute_windowed_hrv
 
 
 def _make_synthetic_beats(start: pd.Timestamp, rrs_ms: list[float], gap_after_idx: int | None = None, gap_ms: float = 0.0) -> pd.DataFrame:

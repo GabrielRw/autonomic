@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from vitalstral.pilot import (
+from autonomic.pilot import (
     PilotStore,
     compute_bedtime_cutoff,
     forecast_recovery_evening,

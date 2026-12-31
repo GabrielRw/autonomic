@@ -5,8 +5,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from vitalstral.data_polar import WORKOUT_COLS, build_track_a_features, compute_baselines
-from vitalstral.features_track_b import FEATURE_GROUPS, build_track_b_features_table, get_block_cols
+from autonomic.data_polar import WORKOUT_COLS, build_track_a_features, compute_baselines
+from autonomic.features_track_b import FEATURE_GROUPS, build_track_b_features_table, get_block_cols
 
 
 def test_track_a_no_future_leakage():

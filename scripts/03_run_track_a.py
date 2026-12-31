@@ -20,7 +20,7 @@ import torch
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from vitalstral.data_polar import (
+from autonomic.data_polar import (
     DEV_END_IDX,
     HOLDOUT_START_IDX,
     TARGETS,
@@ -32,15 +32,15 @@ from vitalstral.data_polar import (
     eligible_val_mask,
     load_polar_dataframe,
 )
-from vitalstral.manifest import git_revision, save_json
-from vitalstral.metrics import (
+from autonomic.manifest import git_revision, save_json
+from autonomic.metrics import (
     interval_metrics,
     mae,
     moving_block_bootstrap_diff,
     per_month_mae,
     signed_bias,
 )
-from vitalstral.models_track_a import (
+from autonomic.models_track_a import (
     compute_conformal_interval_delta,
     extract_quantile_indices,
     fit_predict_tabular,
@@ -471,7 +471,7 @@ def main() -> None:
 
     # Generate reports/track_a_report.md (zero hyphens/dashes in prose)
     md = [
-        "# Vitalstral Recovery: Track A Longitudinal Forecasting Report",
+        "# Autonomic: Track A Longitudinal Forecasting Report",
         "",
         "Dataset: `1000-days-of-hrv` (1,057 consecutive calendar dates, 2023 to 2025, single participant).",
         f"Development period: `{out_json['split']['dev'][0]}` through `{out_json['split']['dev'][1]}`.",

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from vitalstral.hrv_signals import QUALITY_RULES, QualityRule, compute_windowed_hrv
+from autonomic.hrv_signals import QUALITY_RULES, QualityRule, compute_windowed_hrv
 
 HR_FILE_RE = re.compile(r"^(\d{6})_(\d{4}-\d{2}-\d{2})_HR\.csv$")
 
