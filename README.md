@@ -2,6 +2,8 @@
 
 An open source, leak free offline benchmark and local first silent pilot engine for wearable recovery forecasting, event categorization, and gap imputation. Built on unmodified `mistralai/Timestral-5M` weights and `GabrielRw/timestral-ops` (Apache 2.0), tested across three public wearable datasets totaling 130+ participants and thousands of nights.
 
+![Autonomic Forecasting Benchmark Overview](assets/benchmark_overview.svg)
+
 ## At a Glance
 
 | Track | Dataset | Task & Primary Metric | Best Model | Honest Takeaway |
@@ -12,6 +14,8 @@ An open source, leak free offline benchmark and local first silent pilot engine 
 | **Track D** | `1000-days-of-hrv`, `BUT CGM`, `LifeSnaps` (`timestral-ops` v0.2.1) | Event detection, 4 class categorization, and retrospective gap imputation | `rolling_28d_zscore_logreg` (binary `AUROC 0.7011`), **`timestral_ops_hybrid`** (4 class `Macro F1 0.4576`, **82.4% `sick` recall**), bidirectional `TimestralImputer` (6.257 ms on 7d `LifeSnaps` HRV gaps) | Simple 28 day z scores beat embeddings for binary anomaly alerts; `timestral-ops` excels at multi day episode shape categorization and HRV gap filling (retrospective only) |
 
 ## Key Findings
+
+![Autonomic Ablations, Event Categorization, and Gap Imputation](assets/insights_panel.svg)
 
 * **Multi user generalization works zero shot:** On `LifeSnaps` overnight `rmssd`, unmodified `Timestral-5M` beat every baseline (`last`, `med7`, `med28`, `ewma7`, `ewma14`) and every pooled cross user model (`Huber`, `XGBoost`, `Ridge`), winning for 80% of participants with calibrated 80% intervals (0.769 overall, 0.787 user median).
 * **Single person stability favors simplicity alongside intervals:** On `1000-days-of-hrv`, `EWMA7` and log space Ridge closely tracked `Timestral-5M` on `night_rmssd` holdout MAE (5.676 to 5.813 ms vs 6.293 ms `med7`). Where `Timestral-5M` pulled ahead was regime shift resilience on morning `rmssd` (+0.508 ms bias vs +3.125 to +4.481 ms for Huber) and calibrated uncertainty bands.
@@ -46,6 +50,7 @@ An open source, leak free offline benchmark and local first silent pilot engine 
   * `07_pilot_demo.py`: offline dry run of the silent personal pilot workflow on synthetic data.
   * `08_run_track_c_lifesnaps.py`: Track C multi user longitudinal backtest on `LifeSnaps`.
   * `09_run_track_d_timestral_ops.py`: Track D event categorization and bidirectional gap imputation via `GabrielRw/timestral-ops`.
+  * `10_generate_charts.py`: generates reproducible SVG benchmark visuals in `assets/` directly from `reports/*.json`.
 * `tests/`: 19 automated tests covering midnight crossings, duplicate sleep detection, repeated participant ID grouping, missing calendar day age, HRV gap non bridging, strict post cutoff leakage invariance, contiguous episode grouping, chronological purge gaps, and pilot rating gate enforcement.
 
 ## Reproducibility & Verification
@@ -60,6 +65,7 @@ An open source, leak free offline benchmark and local first silent pilot engine 
 .venv/bin/python scripts/07_pilot_demo.py
 .venv/bin/python scripts/08_run_track_c_lifesnaps.py
 .venv/bin/python scripts/09_run_track_d_timestral_ops.py
+.venv/bin/python scripts/10_generate_charts.py
 .venv/bin/pytest -v
 ```
 
