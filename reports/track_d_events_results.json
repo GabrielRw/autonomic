@@ -1,0 +1,440 @@
+{
+  "git_revision": "847733d",
+  "library": "GabrielRw/timestral-ops v0.2.1 (ea3727b1d693e161ba740e7473d1f3f25bc2f7ae)",
+  "backbone": "mistralai/Timestral-5M (bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f)",
+  "config_notes": {
+    "D1a": "shifts=(0, 16), qconv_out_channels=16, frozen dense views computed once and reused",
+    "D1b": "shifts=(0, 8, 16, 24), qconv_out_channels=48, frozen dense views computed once and reused",
+    "D2": "shifts=(0, 16), qconv_out_channels=16, frozen dense views computed once across both labels"
+  },
+  "d1": {
+    "d1a_stressor_detection": [
+      {
+        "model": "rolling_28d_zscore_logreg",
+        "n": 1030,
+        "pos": 91,
+        "auroc": 0.7011,
+        "pr_auc": 0.2402,
+        "balanced_acc": 0.6659,
+        "time_s": 0.46
+      },
+      {
+        "model": "tabular_window_xgb",
+        "n": 1030,
+        "pos": 91,
+        "auroc": 0.6364,
+        "pr_auc": 0.2128,
+        "balanced_acc": 0.6213,
+        "time_s": 0.88
+      },
+      {
+        "model": "tabular_window_logreg",
+        "n": 1030,
+        "pos": 91,
+        "auroc": 0.6279,
+        "pr_auc": 0.214,
+        "balanced_acc": 0.6002,
+        "time_s": 0.35
+      },
+      {
+        "model": "timestral_ops_hybrid",
+        "n": 1030,
+        "pos": 91,
+        "auroc": 0.6141,
+        "pr_auc": 0.1353,
+        "balanced_acc": 0.5018,
+        "time_s": 52.08,
+        "shifts": [
+          0,
+          16
+        ],
+        "qconv_out_channels": 16
+      },
+      {
+        "model": "timestral_ops_pure",
+        "n": 1030,
+        "pos": 91,
+        "auroc": 0.6117,
+        "pr_auc": 0.1506,
+        "balanced_acc": 0.5113,
+        "time_s": 83.34,
+        "shifts": [
+          0,
+          16
+        ],
+        "qconv_out_channels": 16
+      }
+    ],
+    "d1b_multiclass_categorization": [
+      {
+        "model": "timestral_ops_hybrid",
+        "n": 86,
+        "macro_f1": 0.4576,
+        "balanced_acc": 0.4589,
+        "accuracy": 0.5465,
+        "per_class_recall": {
+          "sick": 0.824,
+          "stress": 0.458,
+          "travel": 0.4,
+          "alcohol": 0.154
+        },
+        "time_s": 11.2,
+        "shifts": [
+          0,
+          8,
+          16,
+          24
+        ],
+        "qconv_out_channels": 48
+      },
+      {
+        "model": "rolling_28d_zscore_logreg",
+        "n": 86,
+        "macro_f1": 0.3959,
+        "balanced_acc": 0.4224,
+        "accuracy": 0.407,
+        "per_class_recall": {
+          "sick": 0.324,
+          "stress": 0.458,
+          "travel": 0.6,
+          "alcohol": 0.308
+        },
+        "time_s": 0.1
+      },
+      {
+        "model": "timestral_ops_pure",
+        "n": 86,
+        "macro_f1": 0.3862,
+        "balanced_acc": 0.3947,
+        "accuracy": 0.4884,
+        "per_class_recall": {
+          "sick": 0.735,
+          "stress": 0.5,
+          "travel": 0.267,
+          "alcohol": 0.077
+        },
+        "time_s": 4.2,
+        "shifts": [
+          0,
+          8,
+          16,
+          24
+        ],
+        "qconv_out_channels": 48
+      },
+      {
+        "model": "tabular_window_logreg",
+        "n": 86,
+        "macro_f1": 0.3608,
+        "balanced_acc": 0.375,
+        "accuracy": 0.3721,
+        "per_class_recall": {
+          "sick": 0.324,
+          "stress": 0.458,
+          "travel": 0.333,
+          "alcohol": 0.385
+        },
+        "time_s": 0.1
+      }
+    ],
+    "d1b_classes": [
+      "sick",
+      "stress",
+      "travel",
+      "alcohol"
+    ],
+    "d1b_episodes_per_class": {
+      "sick": 23,
+      "stress": 23,
+      "travel": 14,
+      "alcohol": 13
+    },
+    "d1b_n_splits": 5
+  },
+  "d2_but_24h": {
+    "sport_activity_today": [
+      {
+        "model": "tabular_summary_logreg",
+        "n": 483,
+        "pos": 273,
+        "auroc": 0.8336,
+        "pr_auc": 0.8768,
+        "balanced_acc": 0.7753,
+        "time_s": 0.03
+      },
+      {
+        "model": "tabular_summary_xgb",
+        "n": 483,
+        "pos": 273,
+        "auroc": 0.8034,
+        "pr_auc": 0.8479,
+        "balanced_acc": 0.7802,
+        "time_s": 0.13
+      },
+      {
+        "model": "timestral_ops_hybrid",
+        "n": 483,
+        "pos": 273,
+        "auroc": 0.7824,
+        "pr_auc": 0.8304,
+        "balanced_acc": 0.7099,
+        "time_s": 99.96,
+        "shifts": [
+          0,
+          16
+        ],
+        "qconv_out_channels": 16
+      },
+      {
+        "model": "timestral_ops_pure",
+        "n": 483,
+        "pos": 273,
+        "auroc": 0.6902,
+        "pr_auc": 0.74,
+        "balanced_acc": 0.6505,
+        "time_s": 6.04,
+        "shifts": [
+          0,
+          16
+        ],
+        "qconv_out_channels": 16
+      }
+    ],
+    "illness_symptoms": [
+      {
+        "model": "timestral_ops_hybrid",
+        "n": 484,
+        "pos": 30,
+        "auroc": 0.5649,
+        "pr_auc": 0.0795,
+        "balanced_acc": 0.5,
+        "time_s": 185.76,
+        "shifts": [
+          0,
+          16
+        ],
+        "qconv_out_channels": 16
+      },
+      {
+        "model": "tabular_summary_xgb",
+        "n": 484,
+        "pos": 30,
+        "auroc": 0.5634,
+        "pr_auc": 0.0773,
+        "balanced_acc": 0.5248,
+        "time_s": 0.43
+      },
+      {
+        "model": "tabular_summary_logreg",
+        "n": 484,
+        "pos": 30,
+        "auroc": 0.5559,
+        "pr_auc": 0.081,
+        "balanced_acc": 0.5636,
+        "time_s": 0.09
+      },
+      {
+        "model": "timestral_ops_pure",
+        "n": 484,
+        "pos": 30,
+        "auroc": 0.5278,
+        "pr_auc": 0.0995,
+        "balanced_acc": 0.5167,
+        "time_s": 19.57,
+        "shifts": [
+          0,
+          16
+        ],
+        "qconv_out_channels": 16
+      }
+    ]
+  },
+  "d3_imputation": {
+    "polar_night_rmssd": {
+      "gap_3d": {
+        "n_windows": 30,
+        "n_points": 90,
+        "methods": {
+          "ffill": {
+            "mae": 6.178,
+            "rmse": 8.607,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "linear": {
+            "mae": 5.651,
+            "rmse": 7.814,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "ts_forward": {
+            "mae": 5.869,
+            "rmse": 7.936,
+            "cov_80": 0.767,
+            "time_s": 0.57
+          },
+          "ts_bidirectional": {
+            "mae": 5.272,
+            "rmse": 7.371,
+            "cov_80": 0.8,
+            "time_s": 1.22
+          }
+        }
+      },
+      "gap_7d": {
+        "n_windows": 30,
+        "n_points": 210,
+        "methods": {
+          "ffill": {
+            "mae": 6.39,
+            "rmse": 8.287,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "linear": {
+            "mae": 5.795,
+            "rmse": 7.628,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "ts_forward": {
+            "mae": 5.314,
+            "rmse": 7.248,
+            "cov_80": 0.767,
+            "time_s": 0.88
+          },
+          "ts_bidirectional": {
+            "mae": 5.329,
+            "rmse": 7.188,
+            "cov_80": 0.733,
+            "time_s": 1.7
+          }
+        }
+      }
+    },
+    "lifesnaps_rmssd": {
+      "gap_3d": {
+        "n_windows": 26,
+        "n_points": 78,
+        "methods": {
+          "ffill": {
+            "mae": 9.349,
+            "rmse": 13.551,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "linear": {
+            "mae": 7.95,
+            "rmse": 10.992,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "ts_forward": {
+            "mae": 8.559,
+            "rmse": 11.738,
+            "cov_80": 0.705,
+            "time_s": 0.99
+          },
+          "ts_bidirectional": {
+            "mae": 7.315,
+            "rmse": 10.357,
+            "cov_80": 0.692,
+            "time_s": 1.99
+          }
+        }
+      },
+      "gap_7d": {
+        "n_windows": 11,
+        "n_points": 77,
+        "methods": {
+          "ffill": {
+            "mae": 9.0,
+            "rmse": 14.72,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "linear": {
+            "mae": 7.204,
+            "rmse": 11.456,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "ts_forward": {
+            "mae": 7.662,
+            "rmse": 11.558,
+            "cov_80": 0.818,
+            "time_s": 0.4
+          },
+          "ts_bidirectional": {
+            "mae": 6.257,
+            "rmse": 8.863,
+            "cov_80": 0.831,
+            "time_s": 0.8
+          }
+        }
+      }
+    },
+    "lifesnaps_resting_hr": {
+      "gap_3d": {
+        "n_windows": 30,
+        "n_points": 90,
+        "methods": {
+          "ffill": {
+            "mae": 1.874,
+            "rmse": 2.302,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "linear": {
+            "mae": 1.173,
+            "rmse": 1.465,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "ts_forward": {
+            "mae": 1.817,
+            "rmse": 2.245,
+            "cov_80": 0.711,
+            "time_s": 0.69
+          },
+          "ts_bidirectional": {
+            "mae": 1.237,
+            "rmse": 1.54,
+            "cov_80": 0.789,
+            "time_s": 1.37
+          }
+        }
+      },
+      "gap_7d": {
+        "n_windows": 20,
+        "n_points": 140,
+        "methods": {
+          "ffill": {
+            "mae": 2.227,
+            "rmse": 2.775,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "linear": {
+            "mae": 1.252,
+            "rmse": 1.624,
+            "cov_80": null,
+            "time_s": 0.0
+          },
+          "ts_forward": {
+            "mae": 2.203,
+            "rmse": 2.741,
+            "cov_80": 0.829,
+            "time_s": 0.69
+          },
+          "ts_bidirectional": {
+            "mae": 1.322,
+            "rmse": 1.71,
+            "cov_80": 0.871,
+            "time_s": 1.36
+          }
+        }
+      }
+    }
+  }
+}

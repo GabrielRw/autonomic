@@ -12,7 +12,8 @@
     "torch": "2.16.0",
     "safetensors": "0.8.0",
     "huggingface-hub": "2.9.0",
-    "timestral": "1.0.0"
+    "timestral": "1.0.0",
+    "timestral-ops": "0.2.1"
   },
   "timestral_git_commit": "a534bdbd244d64f3d9d743f46c7bf6fc330ed4ff",
   "model_repo": "mistralai/Timestral-5M",
@@ -43,5 +44,6 @@
     0.9,
     0.95,
     0.99
-  ]
+  ],
+  "timestral_ops_git_commit": "ea3727b1d693e161ba740e7473d1f3f25bc2f7ae"
 }

@@ -10,6 +10,8 @@ Offline validation and forecasting benchmark for open source wearables. Evaluate
 
 * **Track C (`LifeSnaps`, Fitbit Sense, 71 participants, 4+ months)**: Across 35 users and 1,656 scored overnight `rmssd` days, zero shot `Timestral-5M` achieved the best equal user MAE (**7.251 ms**), significantly beating `med7` (**-0.554 ms**, 80.0% win rate), `ewma7` (**-0.243 ms**), and pooled `GroupKFold` Huber/XGBoost/Ridge models, with **0.769** coverage for 80% intervals (user median **0.787**) at **0.26 ms** per batched CPU call. On heavily smoothed Fitbit `resting_hr` (60 users, 3,157 days), `huber_hist_behav_resid_med7` led (**0.925 bpm**) alongside `baseline_last` (**0.942 bpm**) and `Timestral-5M` (**0.971 bpm**). On `nremhr` (35 users, 1,638 days), `xgb_hist_behav_resid_med7` led (**3.462 bpm**) ahead of `Timestral-5M` (**3.504 bpm**) and `ewma7` (**3.637 bpm**). See [reports/track_c_lifesnaps_report.md](reports/track_c_lifesnaps_report.md).
 
+* **Track D (`GabrielRw/timestral-ops` v0.2.1, event categorization and gap imputation)**: Evaluated frozen `Timestral-5M` representations on `1000-days-of-hrv` and `BUT CGM` plus bidirectional `TimestralImputer` on `1000-days-of-hrv` and `LifeSnaps`. Highlights: `timestral_ops_hybrid` won 4 class episode grouped event categorization (**Macro F1 0.4576**, **82.4% sick recall** vs 32.4% for rolling z scores), while simple 28 day z scores won binary stressor detection (**AUROC 0.7011** vs 0.6141), simple peak HR summaries won workout detection (**AUROC 0.8336** vs 0.7824), and bidirectional `TimestralImputer` beat linear interpolation and forward fill on noisy HRV gaps (`lifesnaps_rmssd` 7d: **6.257** vs 7.204, 83.1% coverage). See [reports/track_d_events_report.md](reports/track_d_events_report.md).
+
 See [reports/decision_summary.md](reports/decision_summary.md) for full decisions, tables, and recommendations.
 
 ## Repository Layout
@@ -25,6 +27,7 @@ See [reports/decision_summary.md](reports/decision_summary.md) for full decision
   * `06_audit_raw_ecg.py`: spot audit of automated QRS detections against raw 1,000 Hz ECG waveforms on 3 contrasting nights.
   * `07_pilot_demo.py`: offline dry run of the silent personal pilot workflow on synthetic data.
   * `08_run_track_c_lifesnaps.py`: Track C multi user longitudinal backtest on `LifeSnaps` (`rmssd`, `resting_hr`, `nremhr`, and EMA correlations).
+  * `09_run_track_d_timestral_ops.py`: Track D event detection, 4 class categorization, and bidirectional gap imputation via `GabrielRw/timestral-ops`.
 * `src/autonomic/pilot.py`: local first personal pilot engine with wearable CSV/JSON parsers, bedtime relative evening cutoffs, cold start shrinkage, `Timestral-5M` inference, immutable forecast logging, morning 1 to 5 rating gate, and full local purge.
 * `tests/`: unit and invariant tests for midnight crossings, repeated participant ID grouping, missing calendar days, HRV gap non bridging, strict post cutoff leakage, and pilot store gating.
 * `reports/`: generated audit, benchmark, environment, and decision reports (no raw health data).
