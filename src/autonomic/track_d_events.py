@@ -82,7 +82,7 @@ def build_polar_event_windows(
 
     for t in range(valid_starts, n_total):
         lo = t - window_len + 1
-        win = mat[:, lo:t + 1]  # strictly <= t
+        win = mat[:, lo : t + 1]  # strictly <= t
         # Require at least 1 observed value across all channels on window ending t
         if np.sum(np.isfinite(win)) < 15:
             continue
@@ -103,25 +103,35 @@ def build_polar_event_windows(
             med28 = float(np.median(fin_28)) if len(fin_28) >= 3 else np.nan
             std28 = float(np.std(fin_28)) if len(fin_28) >= 3 else np.nan
             med7 = float(np.median(fin_7)) if len(fin_7) >= 2 else np.nan
-            z = (cur - med28) / max(std28, 1e-3) if (np.isfinite(cur) and np.isfinite(med28) and np.isfinite(std28)) else np.nan
+            z = (
+                (cur - med28) / max(std28, 1e-3)
+                if (np.isfinite(cur) and np.isfinite(med28) and np.isfinite(std28))
+                else np.nan
+            )
             last_fin = s[np.isfinite(s)]
             last_v = float(last_fin[-1]) if len(last_fin) else np.nan
-            z_last = (last_v - med28) / max(std28, 1e-3) if (np.isfinite(last_v) and np.isfinite(med28) and np.isfinite(std28)) else np.nan
+            z_last = (
+                (last_v - med28) / max(std28, 1e-3)
+                if (np.isfinite(last_v) and np.isfinite(med28) and np.isfinite(std28))
+                else np.nan
+            )
             prev3 = s[-4:-1]
             fin3 = prev3[np.isfinite(prev3)]
             slope3 = (last_v - float(np.mean(fin3))) if (np.isfinite(last_v) and len(fin3)) else np.nan
             miss_rate = float(np.mean(~np.isfinite(s)))
             z_row.extend([z, z_last])
-            tab_row.extend([
-                cur - med28 if (np.isfinite(cur) and np.isfinite(med28)) else np.nan,
-                cur - med7 if (np.isfinite(cur) and np.isfinite(med7)) else np.nan,
-                med7 - med28 if (np.isfinite(med7) and np.isfinite(med28)) else np.nan,
-                z,
-                z_last,
-                slope3,
-                std28,
-                miss_rate,
-            ])
+            tab_row.extend(
+                [
+                    cur - med28 if (np.isfinite(cur) and np.isfinite(med28)) else np.nan,
+                    cur - med7 if (np.isfinite(cur) and np.isfinite(med7)) else np.nan,
+                    med7 - med28 if (np.isfinite(med7) and np.isfinite(med28)) else np.nan,
+                    z,
+                    z_last,
+                    slope3,
+                    std28,
+                    miss_rate,
+                ]
+            )
         X_z.append(z_row)
         X_tab.append(tab_row)
 
@@ -189,29 +199,33 @@ def build_but_daily_24h_windows(
         tab = []
         for arr in (hr_arr, rm_arr):
             v = arr[np.isfinite(arr)]
-            tab.extend([
-                float(np.mean(v)),
-                float(np.median(v)),
-                float(np.std(v)),
-                float(np.min(v)),
-                float(np.max(v)),
-                float(np.percentile(v, 10)),
-                float(np.percentile(v, 90)),
-                float(np.mean(np.isfinite(arr))),
-            ])
+            tab.extend(
+                [
+                    float(np.mean(v)),
+                    float(np.median(v)),
+                    float(np.std(v)),
+                    float(np.min(v)),
+                    float(np.max(v)),
+                    float(np.percentile(v, 10)),
+                    float(np.percentile(v, 90)),
+                    float(np.mean(np.isfinite(arr))),
+                ]
+            )
         X_win.append(np.stack([hr_arr, rm_arr], axis=0))
         X_tab.append(tab)
-        meta_rows.append({
-            "rec_id": rid,
-            "participant_id": rid[:3],
-            "date": d0,
-            "sport_activity_today": int(r.sport_activity_today) if pd.notna(r.sport_activity_today) else -1,
-            "illness_symptoms": int(r.illness_symptoms) if pd.notna(r.illness_symptoms) else -1,
-            "physical_pain": int(r.physical_pain) if pd.notna(r.physical_pain) else -1,
-            "sleep_quality": float(r.sleep_quality) if pd.notna(r.sleep_quality) else np.nan,
-            "valid_frac_hr": round(n_valid_hr / 96.0, 3),
-            "valid_frac_rmssd": round(n_valid_rm / 96.0, 3),
-        })
+        meta_rows.append(
+            {
+                "rec_id": rid,
+                "participant_id": rid[:3],
+                "date": d0,
+                "sport_activity_today": int(r.sport_activity_today) if pd.notna(r.sport_activity_today) else -1,
+                "illness_symptoms": int(r.illness_symptoms) if pd.notna(r.illness_symptoms) else -1,
+                "physical_pain": int(r.physical_pain) if pd.notna(r.physical_pain) else -1,
+                "sleep_quality": float(r.sleep_quality) if pd.notna(r.sleep_quality) else np.nan,
+                "valid_frac_hr": round(n_valid_hr / 96.0, 3),
+                "valid_frac_rmssd": round(n_valid_rm / 96.0, 3),
+            }
+        )
 
     return {
         "meta": pd.DataFrame(meta_rows),
@@ -236,7 +250,7 @@ def sample_interior_gap_windows(
         if len(arr) < window_len:
             continue
         for start in range(0, len(arr) - window_len + 1, max(7, gap_len * 2)):
-            seg = arr[start:start + window_len].astype(np.float32).copy()
+            seg = arr[start : start + window_len].astype(np.float32).copy()
             truth = seg[g0:g1].copy()
             # Require all gap points observed and >= 60% context observed on both sides
             if not np.all(np.isfinite(truth)):

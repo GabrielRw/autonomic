@@ -57,11 +57,7 @@ def test_purged_chronological_splits_respect_gap():
     for tr, te in splits:
         tr_dates = dates.iloc[tr].to_numpy()
         te_dates = dates.iloc[te].to_numpy()
-        min_gap = min(
-            abs((d_tr - d_te) / np.timedelta64(1, "D"))
-            for d_tr in tr_dates
-            for d_te in te_dates
-        )
+        min_gap = min(abs((d_tr - d_te) / np.timedelta64(1, "D")) for d_tr in tr_dates for d_te in te_dates)
         assert min_gap >= 7.0
 
 

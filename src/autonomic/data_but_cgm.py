@@ -205,9 +205,7 @@ def load_recording_meals(rec_dir: Path, rec_id: str) -> tuple[pd.DataFrame, list
         issues.append(f"meals_bad_ts:{n_bad_ts}")
     out = out.dropna(subset=["ts"]).copy()
     for col in ("Calories", "Protein", "Carbs", "Sugar", "Fats"):
-        out[col] = pd.to_numeric(
-            out[col].astype(str).str.replace(",", ".", regex=False), errors="coerce"
-        )
+        out[col] = pd.to_numeric(out[col].astype(str).str.replace(",", ".", regex=False), errors="coerce")
     out = out.sort_values("ts").reset_index(drop=True)
     return out, issues
 
@@ -243,7 +241,17 @@ def load_recording_activities(rec_dir: Path, rec_id: str) -> tuple[pd.DataFrame,
         return pd.DataFrame(), [f"activities_read_error:{e}"]
     if df.empty:
         return pd.DataFrame(
-            columns=["start_ts", "end_ts", "duration_min", "activity_class", "zone1_min", "zone2_min", "zone3_min", "activity_type", "note"]
+            columns=[
+                "start_ts",
+                "end_ts",
+                "duration_min",
+                "activity_class",
+                "zone1_min",
+                "zone2_min",
+                "zone3_min",
+                "activity_type",
+                "note",
+            ]
         ), issues
     req = {"Activity Type", "Date", "Duration"}
     if not req.issubset(df.columns):
@@ -257,9 +265,21 @@ def load_recording_activities(rec_dir: Path, rec_id: str) -> tuple[pd.DataFrame,
             issues.append(f"activity_bad_row:{i}")
             continue
         end_ts = start_ts + pd.Timedelta(minutes=dur_min)
-        z1 = pd.to_numeric(str(r.get("Zone 1", "")).replace(",", "."), errors="coerce") if "Zone 1" in df.columns else np.nan
-        z2 = pd.to_numeric(str(r.get("Zone 2", "")).replace(",", "."), errors="coerce") if "Zone 2" in df.columns else np.nan
-        z3 = pd.to_numeric(str(r.get("Zone 3", "")).replace(",", "."), errors="coerce") if "Zone 3" in df.columns else np.nan
+        z1 = (
+            pd.to_numeric(str(r.get("Zone 1", "")).replace(",", "."), errors="coerce")
+            if "Zone 1" in df.columns
+            else np.nan
+        )
+        z2 = (
+            pd.to_numeric(str(r.get("Zone 2", "")).replace(",", "."), errors="coerce")
+            if "Zone 2" in df.columns
+            else np.nan
+        )
+        z3 = (
+            pd.to_numeric(str(r.get("Zone 3", "")).replace(",", "."), errors="coerce")
+            if "Zone 3" in df.columns
+            else np.nan
+        )
         rows.append(
             {
                 "start_ts": start_ts,
@@ -350,7 +370,11 @@ def build_recording_night_rows(
         status = "eligible"
         if overlap_mask[idx]:
             status = "excluded_overlap_or_duplicate_sleep"
-        elif not np.isfinite(dur_span) or dur_span < rule.min_sleep_duration_min or dur_span > rule.max_sleep_duration_min:
+        elif (
+            not np.isfinite(dur_span)
+            or dur_span < rule.min_sleep_duration_min
+            or dur_span > rule.max_sleep_duration_min
+        ):
             status = "excluded_implausible_sleep_duration"
         elif start <= cutoff:
             status = "excluded_sleep_started_before_cutoff"
@@ -373,9 +397,19 @@ def build_recording_night_rows(
 
         # Check meal and activity coverage for this calendar day [00:00, cutoff)
         day_start = evening_date
-        meals_pre = meals_agg[(meals_agg["ts"] >= day_start) & (meals_agg["ts"] < cutoff)] if not meals_agg.empty else meals_agg
-        meals_same_day_all = meals_agg[(meals_agg["ts"] >= day_start) & (meals_agg["ts"] < day_start + pd.Timedelta(days=1))] if not meals_agg.empty else meals_agg
-        meals_post_cutoff = meals_same_day_all[meals_same_day_all["ts"] >= cutoff] if not meals_same_day_all.empty else meals_same_day_all
+        meals_pre = (
+            meals_agg[(meals_agg["ts"] >= day_start) & (meals_agg["ts"] < cutoff)] if not meals_agg.empty else meals_agg
+        )
+        meals_same_day_all = (
+            meals_agg[(meals_agg["ts"] >= day_start) & (meals_agg["ts"] < day_start + pd.Timedelta(days=1))]
+            if not meals_agg.empty
+            else meals_agg
+        )
+        meals_post_cutoff = (
+            meals_same_day_all[meals_same_day_all["ts"] >= cutoff]
+            if not meals_same_day_all.empty
+            else meals_same_day_all
+        )
 
         rows.append(
             {

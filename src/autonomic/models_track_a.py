@@ -133,8 +133,8 @@ def compute_conformal_interval_delta(
     valid = np.isfinite(y_true_cal) & np.isfinite(lo_cal) & np.isfinite(hi_cal)
     if valid.sum() < 10:
         return 0.0
-    yt, l, h = y_true_cal[valid], lo_cal[valid], hi_cal[valid]
-    scores = np.maximum(l - yt, yt - h)
+    yt, lo_v, hi_v = y_true_cal[valid], lo_cal[valid], hi_cal[valid]
+    scores = np.maximum(lo_v - yt, yt - hi_v)
     n = len(scores)
     q_level = min(1.0, (1.0 - alpha) * (n + 1) / n)
     return float(np.quantile(scores, q_level))

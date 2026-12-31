@@ -109,12 +109,7 @@ def parse_gadgetbridge_or_garmin_json(path: Path) -> pd.DataFrame:
     for item in raw:
         if not isinstance(item, dict):
             continue
-        d_val = (
-            item.get("date")
-            or item.get("calendarDate")
-            or item.get("wakeDate")
-            or item.get("timestamp")
-        )
+        d_val = item.get("date") or item.get("calendarDate") or item.get("wakeDate") or item.get("timestamp")
         if not d_val:
             continue
         hrv_val = (
@@ -124,12 +119,7 @@ def parse_gadgetbridge_or_garmin_json(path: Path) -> pd.DataFrame:
             or item.get("avgOvernightHrv")
             or item.get("rmssd")
         )
-        hr_val = (
-            item.get("resting_hr")
-            or item.get("restingHeartRate")
-            or item.get("mean_hr")
-            or item.get("avgSleepHr")
-        )
+        hr_val = item.get("resting_hr") or item.get("restingHeartRate") or item.get("mean_hr") or item.get("avgSleepHr")
         rows.append(
             {
                 "date": pd.to_datetime(d_val).normalize(),
@@ -143,7 +133,9 @@ def parse_gadgetbridge_or_garmin_json(path: Path) -> pd.DataFrame:
             }
         )
     if not rows:
-        return pd.DataFrame(columns=["date", "night_rmssd", "resting_hr", "sleep_start", "sleep_end", "workout_dur_min"])
+        return pd.DataFrame(
+            columns=["date", "night_rmssd", "resting_hr", "sleep_start", "sleep_end", "workout_dur_min"]
+        )
     return pd.DataFrame(rows).sort_values("date").drop_duplicates(subset=["date"], keep="last").reset_index(drop=True)
 
 
@@ -193,7 +185,9 @@ def compute_bedtime_cutoff(
     if sleep_history_df.empty or "sleep_start" not in sleep_history_df.columns:
         return default_cutoff
 
-    past = sleep_history_df[pd.to_datetime(sleep_history_df["date"]).dt.normalize() < pd.Timestamp(as_of_date).normalize()].copy()
+    past = sleep_history_df[
+        pd.to_datetime(sleep_history_df["date"]).dt.normalize() < pd.Timestamp(as_of_date).normalize()
+    ].copy()
     past = past.tail(lookback_days)
     mins = [m for m in (_clock_to_evening_minutes(x) for x in past["sleep_start"]) if m is not None]
     if len(mins) < min_nights:
@@ -343,9 +337,7 @@ class PilotStore:
         existing = self._read_jsonl(self.forecasts_path)
         for row in existing:
             if row["target_date"] == record.target_date and row["target_metric"] == record.target_metric:
-                raise ValueError(
-                    f"Immutable forecast already exists for {record.target_date} ({record.target_metric})"
-                )
+                raise ValueError(f"Immutable forecast already exists for {record.target_date} ({record.target_metric})")
         self._append_jsonl(self.forecasts_path, record.to_dict())
 
     def record_morning_rating(self, target_date: str, rating_1_to_5: int, notes: str = "") -> dict[str, Any]:
@@ -367,9 +359,7 @@ class PilotStore:
         ratings = self._read_jsonl(self.ratings_path)
         has_rating = any(r["target_date"] == d_str for r in ratings)
         if not has_rating:
-            raise PermissionError(
-                f"Cannot reveal forecast for {d_str} before a morning 1 to 5 rating is logged"
-            )
+            raise PermissionError(f"Cannot reveal forecast for {d_str} before a morning 1 to 5 rating is logged")
         forecasts = self._read_jsonl(self.forecasts_path)
         for row in forecasts:
             if row["target_date"] == d_str and row["target_metric"] == target_metric:

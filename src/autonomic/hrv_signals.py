@@ -123,13 +123,7 @@ def compute_beat_validity(
     # 2. Both RR[i-1] (spans ts[i-1]..ts[i]) and RR[i] (spans ts[i]..ts[i+1])
     #    match their forward QRS timestamp intervals (zero gap bridging)
     # 3. Ratio RR[i]/RR[i-1] passes ectopic/artifact threshold
-    pair_valid = (
-        rr_phys_ok
-        & prev_rr_phys_ok
-        & qrs_adj_ok
-        & prev_qrs_adj_ok
-        & ratio_ok
-    )
+    pair_valid = rr_phys_ok & prev_rr_phys_ok & qrs_adj_ok & prev_qrs_adj_ok & ratio_ok
 
     df["dt_ms"] = dt_fwd_ms
     df["rr_diff_ms"] = rr - prev_rr
@@ -211,7 +205,7 @@ def compute_windowed_hrv(
         # Expected minimum beats in window for reasonable HR coverage (~30 bpm * window_min * 0.5)
         min_pairs = max(10, int(round(rule.min_valid_pairs_per_5min * (window_minutes / 5.0))))
         if n_valid_pairs >= min_pairs and pair_frac >= rule.min_valid_pair_frac_per_5min:
-            rmssd_val = float(np.sqrt(np.mean(valid_pairs ** 2)))
+            rmssd_val = float(np.sqrt(np.mean(valid_pairs**2)))
             valid_hrs = grp.loc[grp["beat_valid"], "HR"].to_numpy(dtype=float)
             hr_med = float(np.median(valid_hrs)) if len(valid_hrs) else np.nan
         else:
@@ -236,11 +230,7 @@ def compute_windowed_hrv(
     valid_w = wdf.dropna(subset=["rmssd", "hr_median"]) if not wdf.empty else wdf
     n_valid_w = int(len(valid_w))
     rmssd_med = float(valid_w["rmssd"].median()) if n_valid_w > 0 else np.nan
-    rmssd_iqr = (
-        float(valid_w["rmssd"].quantile(0.75) - valid_w["rmssd"].quantile(0.25))
-        if n_valid_w > 0
-        else np.nan
-    )
+    rmssd_iqr = float(valid_w["rmssd"].quantile(0.75) - valid_w["rmssd"].quantile(0.25)) if n_valid_w > 0 else np.nan
     hr_med = float(valid_w["hr_median"].median()) if n_valid_w > 0 else np.nan
     hr_mean = float(valid_w["hr_median"].mean()) if n_valid_w > 0 else np.nan
 

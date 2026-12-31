@@ -27,9 +27,9 @@ def interval_metrics(
     valid = np.isfinite(y_true) & np.isfinite(lo) & np.isfinite(hi)
     if valid.sum() == 0:
         return {"coverage": None, "mean_width": None, "n_intervals": 0}
-    yt, l, h = y_true[valid], lo[valid], hi[valid]
-    cov = float(np.mean((yt >= l) & (yt <= h)))
-    width = float(np.mean(h - l))
+    yt, lo_v, hi_v = y_true[valid], lo[valid], hi[valid]
+    cov = float(np.mean((yt >= lo_v) & (yt <= hi_v)))
+    width = float(np.mean(hi_v - lo_v))
     return {"coverage": cov, "mean_width": width, "n_intervals": int(valid.sum())}
 
 
@@ -86,8 +86,8 @@ def participant_bootstrap_diff(
     Negative diff means candidate is better.
     """
     g = df_eval[[participant_col, y_col]].copy()
-    g["abs_c"] = (df_eval[y_col].to_numpy(dtype=float) - df_eval[cand_col].to_numpy(dtype=float))
-    g["abs_r"] = (df_eval[y_col].to_numpy(dtype=float) - df_eval[ref_col].to_numpy(dtype=float))
+    g["abs_c"] = df_eval[y_col].to_numpy(dtype=float) - df_eval[cand_col].to_numpy(dtype=float)
+    g["abs_r"] = df_eval[y_col].to_numpy(dtype=float) - df_eval[ref_col].to_numpy(dtype=float)
     g["abs_c"] = np.abs(g["abs_c"])
     g["abs_r"] = np.abs(g["abs_r"])
     per_p = g.groupby(participant_col, sort=True)[["abs_c", "abs_r"]].mean()
@@ -119,7 +119,5 @@ def participant_bootstrap_diff(
 
 
 def per_month_mae(dates: pd.DatetimeIndex, y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float]:
-    s = pd.DataFrame(
-        {"err": np.abs(y_true - y_pred), "month": dates.to_period("M").astype(str)}
-    )
+    s = pd.DataFrame({"err": np.abs(y_true - y_pred), "month": dates.to_period("M").astype(str)})
     return {k: round(float(v), 3) for k, v in s.groupby("month")["err"].mean().items()}
