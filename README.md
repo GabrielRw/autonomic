@@ -27,11 +27,14 @@ An open source, leak free offline benchmark and local first silent pilot engine 
 
 ## Web App (Autonomic Studio)
 
-Launch the local first web app (powered by unmodified `mistralai/Timestral-5M` weights when cached locally, with automatic statistical fallbacks when weights are absent):
+Install the package locally and launch the offline web app (automatically detects `Timestral-5M` weights in either `.cache/hf` or your standard Hugging Face cache; pass `--download` to fetch weights on first run, or `--no-models` for statistical fallbacks):
 
 ```bash
-PYTHONPATH=src .venv/bin/python -m autonomic.web
+pip install -e .
+autonomic-app
 ```
+
+![Autonomic Studio Local Web App](assets/autonomic_studio.png)
 
 Open `http://127.0.0.1:8765` to explore three interactive workflows on either the built in 60 day synthetic athlete demo or your own wearable CSV or JSON export:
 
@@ -39,7 +42,7 @@ Open `http://127.0.0.1:8765` to explore three interactive workflows on either th
 * **History Repair:** fills interior missing HRV or resting HR gaps with bidirectional uncertainty bands, simulates 5 day gap benchmarks, and exports a CSV with explicit `is_imputed` flags.
 * **Episode Review:** detects contiguous recovery dips strictly from causal 28 day median z scores.
 
-For commercial integration ideas and outreach templates, see [docs/b2b_use_cases.md](docs/b2b_use_cases.md).
+For technical integration patterns and compliance guardrails, see [docs/integrations.md](docs/integrations.md).
 
 ## Reports & Artifacts
 

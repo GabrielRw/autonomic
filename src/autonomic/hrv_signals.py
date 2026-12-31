@@ -12,6 +12,7 @@ Follows the HRV measurement checklist (PMC7082649):
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Literal
 
 import numpy as np
@@ -211,7 +212,7 @@ def compute_windowed_hrv(
         else:
             rmssd_val = np.nan
             hr_med = np.nan
-        win_start_ts = window_start + pd.Timedelta(minutes=int(win_idx) * window_minutes)
+        win_start_ts = window_start + timedelta(minutes=int(win_idx) * window_minutes)
         win_rows.append(
             {
                 "win_idx": int(win_idx),

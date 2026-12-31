@@ -7,6 +7,7 @@ and overnight beats are NEVER touched.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -208,14 +209,14 @@ def build_track_b_features_table(
                 t_had = 0.0 if has_acts_file else np.nan
 
             # --- F: Food (strictly before cutoff minus simulated logging delay) ---
-            meal_cutoff = cutoff - pd.Timedelta(minutes=meal_delay_minutes)
+            meal_cutoff = cutoff - timedelta(minutes=meal_delay_minutes)
             meals_agg = cache["meals_agg"]
             has_meals_file = cache["has_meals_file"]
             if not meals_agg.empty:
                 m_pre = meals_agg[(meals_agg["ts"] >= day_start) & (meals_agg["ts"] < meal_cutoff)]
             else:
                 m_pre = meals_agg
-            last3h_start = cutoff - pd.Timedelta(hours=3)
+            last3h_start = cutoff - timedelta(hours=3)
             if len(m_pre) > 0:
                 f_kcal = float(m_pre["Calories"].sum(min_count=1)) if m_pre["Calories"].notna().any() else np.nan
                 f_prot = float(m_pre["Protein"].sum(min_count=1)) if m_pre["Protein"].notna().any() else np.nan
@@ -246,15 +247,15 @@ def build_track_b_features_table(
 
             # --- P: Pre-cutoff Physiology (last 12 hours ending at cutoff) ---
             beats_df = cache["beats"]
-            win_12h_start = cutoff - pd.Timedelta(hours=12)
+            win_12h_start = cutoff - timedelta(hours=12)
             hrv_day = compute_windowed_hrv(
                 beats_df, win_12h_start, cutoff, rule=rule, window_minutes=5, mode="pre_cutoff"
             )
             wdf = hrv_day["window_table"]
             if not wdf.empty:
                 wdf_valid = wdf.dropna(subset=["rmssd", "hr_median"])
-                w_l2 = wdf_valid[wdf_valid["win_start"] >= cutoff - pd.Timedelta(hours=2)]
-                w_l4 = wdf_valid[wdf_valid["win_start"] >= cutoff - pd.Timedelta(hours=4)]
+                w_l2 = wdf_valid[wdf_valid["win_start"] >= cutoff - timedelta(hours=2)]
+                w_l4 = wdf_valid[wdf_valid["win_start"] >= cutoff - timedelta(hours=4)]
                 p_hr_l2 = float(w_l2["hr_median"].median()) if len(w_l2) else np.nan
                 p_hr_l4 = float(w_l4["hr_median"].median()) if len(w_l4) else np.nan
                 p_hr_day = float(wdf_valid["hr_median"].median()) if len(wdf_valid) else np.nan
@@ -270,7 +271,7 @@ def build_track_b_features_table(
                 else:
                     p_hr_slope = np.nan
                     p_rm_slope = np.nan
-                w_l4_all = wdf[wdf["win_start"] >= cutoff - pd.Timedelta(hours=4)]
+                w_l4_all = wdf[wdf["win_start"] >= cutoff - timedelta(hours=4)]
                 p_val_frac_l4 = float(w_l4_all["rmssd"].notna().mean()) if len(w_l4_all) else 0.0
             else:
                 p_hr_l2 = p_hr_l4 = p_hr_day = p_hr_slope = np.nan

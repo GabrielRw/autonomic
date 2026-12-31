@@ -11,6 +11,7 @@ Builds three leak-free benchmarks using GabrielRw/timestral-ops:
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 from typing import Iterator
 
@@ -54,7 +55,7 @@ def purged_chronological_splits(
             continue
         te_start = d_ts.iloc[te_idx[0]]
         te_end = d_ts.iloc[te_idx[-1]]
-        purge = pd.Timedelta(days=purge_days)
+        purge = timedelta(days=purge_days)
         tr_mask = (d_ts <= te_start - purge) | (d_ts >= te_end + purge)
         tr_idx = np.where(tr_mask.to_numpy())[0]
         yield tr_idx, te_idx
@@ -178,7 +179,7 @@ def build_but_daily_24h_windows(
         if beats.empty:
             continue
 
-        d1 = d0 + pd.Timedelta(days=1)
+        d1 = d0 + timedelta(days=1)
         res = compute_windowed_hrv(beats, d0, d1, rule=rule, window_minutes=15, mode="pre_cutoff")
         wdf = res["window_table"]
         if wdf.empty:

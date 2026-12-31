@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from autonomic.web import AutonomicAppState, build_server
+from autonomic.web import AutonomicAppState, _resolve_model_source, build_server
 
 
 def _http_json(url: str, payload: dict | None = None) -> tuple[int, dict]:
@@ -165,3 +165,20 @@ def test_gap_repair_and_episode_review(tmp_path: Path) -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def test_dynamic_snapshot_resolution(tmp_path: Path) -> None:
+    snap = tmp_path / "models--mistralai--Timestral-5M" / "snapshots" / "arbitrary_hash_123"
+    snap.mkdir(parents=True)
+    (snap / "config.json").write_text("{}", encoding="utf-8")
+
+    source, local_only = _resolve_model_source(tmp_path, allow_download=False)
+    assert source == str(snap)
+    assert local_only is True
+
+    empty_cache = tmp_path / "empty_hf"
+    empty_cache.mkdir()
+    src_dl, local_dl = _resolve_model_source(empty_cache, allow_download=True)
+    assert src_dl in ("mistralai/Timestral-5M",) or (src_dl is not None and local_dl is True)
+    if src_dl == "mistralai/Timestral-5M":
+        assert local_dl is False

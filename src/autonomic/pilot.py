@@ -16,7 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -180,8 +180,8 @@ def compute_bedtime_cutoff(
     Uses only sleep onset records with `date < as_of_date`.
     Addresses the BUT CGM finding that 68.9% of days contain meals at or after 20:00.
     """
-    evening_day = pd.Timestamp(as_of_date).normalize() - pd.Timedelta(days=1)
-    default_cutoff = evening_day + pd.Timedelta(hours=fallback_hour)
+    evening_day = pd.Timestamp(as_of_date).normalize() - timedelta(days=1)
+    default_cutoff = evening_day + timedelta(hours=fallback_hour)
     if sleep_history_df.empty or "sleep_start" not in sleep_history_df.columns:
         return default_cutoff
 
@@ -197,7 +197,7 @@ def compute_bedtime_cutoff(
     cutoff_min_after_noon = median_onset_min_after_noon - lead_hours * 60.0
     # Clamp sensibly between 18:00 (360 min after noon) and 23:30 (690 min after noon)
     cutoff_min_after_noon = max(360.0, min(690.0, cutoff_min_after_noon))
-    return evening_day + pd.Timedelta(hours=12) + pd.Timedelta(minutes=cutoff_min_after_noon)
+    return evening_day + timedelta(hours=12) + timedelta(minutes=cutoff_min_after_noon)
 
 
 def forecast_recovery_evening(
@@ -228,7 +228,7 @@ def forecast_recovery_evening(
         # Build consecutive daily calendar ending strictly at t_date - 1
         y_col = pd.to_numeric(past[target_metric], errors="coerce")
         if len(past) > 0:
-            idx = pd.date_range(past["date"].min(), t_date - pd.Timedelta(days=1), freq="D")
+            idx = pd.date_range(past["date"].min(), t_date - timedelta(days=1), freq="D")
             s = pd.Series(y_col.to_numpy(dtype=float), index=pd.to_datetime(past["date"]).dt.normalize())
             s = s.groupby(level=0).last().reindex(idx)
             valid_idx = s.dropna().index

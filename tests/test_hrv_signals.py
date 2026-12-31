@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import numpy as np
 import pandas as pd
 
@@ -16,7 +18,7 @@ def _make_synthetic_beats(
     for i, rr in enumerate(rrs_ms):
         rows.append(
             {
-                "ts": start + pd.Timedelta(milliseconds=t_ms),
+                "ts": start + timedelta(milliseconds=t_ms),
                 "QRS": t_ms,
                 "RR": rr,
                 "HR": 60000.0 / rr,
@@ -34,7 +36,7 @@ def test_rmssd_exact_on_clean_synthetic_window():
     rrs = [1000.0 if i % 2 == 0 else 1040.0 for i in range(120)]
     beats = _make_synthetic_beats(start, rrs)
     res = compute_windowed_hrv(
-        beats, start, start + pd.Timedelta(minutes=5), QUALITY_RULES["standard"], window_minutes=5
+        beats, start, start + timedelta(minutes=5), QUALITY_RULES["standard"], window_minutes=5
     )
     assert res["n_valid_windows"] == 1
     assert np.isclose(res["rmssd_median"], 40.0, atol=1e-6)
@@ -50,7 +52,7 @@ def test_rmssd_never_bridges_gap_or_window_boundary():
     rrs_b[0] = 1000.0
     beats = _make_synthetic_beats(start, rrs_a + rrs_b, gap_after_idx=59, gap_ms=30000.0)
     res = compute_windowed_hrv(
-        beats, start, start + pd.Timedelta(minutes=5), QUALITY_RULES["standard"], window_minutes=5
+        beats, start, start + timedelta(minutes=5), QUALITY_RULES["standard"], window_minutes=5
     )
     assert res["n_valid_windows"] == 1
     # Must remain exact 20.0 ms (not inflated by the gap jump)
@@ -61,7 +63,7 @@ def test_rmssd_never_bridges_gap_or_window_boundary():
     # Build continuously across 10 minutes
     beats_10 = _make_synthetic_beats(start, rrs_w1 + rrs_w2)
     res_10 = compute_windowed_hrv(
-        beats_10, start, start + pd.Timedelta(minutes=10), QUALITY_RULES["standard"], window_minutes=5
+        beats_10, start, start + timedelta(minutes=10), QUALITY_RULES["standard"], window_minutes=5
     )
     assert res_10["n_valid_windows"] == 2
     assert np.isclose(res_10["rmssd_median"], 10.0, atol=1e-6)
