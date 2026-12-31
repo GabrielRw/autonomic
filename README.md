@@ -20,7 +20,10 @@ See [reports/decision_summary.md](reports/decision_summary.md) for full decision
   * `03_run_track_a.py`: Track A dev/val experiments (holdout untouched) and `reports/track_a_report.md`.
   * `04_run_track_b.py`: Track B grouped CV ablations (`H` through `H+T+F+P`), sensitivities, and Timestral 15 minute physiology check.
   * `05_evaluate_holdout.py`: single shot holdout evaluation using `reports/frozen_config.json`.
-* `tests/`: unit and invariant tests for midnight crossings, repeated participant ID grouping, missing calendar days, HRV gap non bridging, and strict post cutoff leakage.
+  * `06_audit_raw_ecg.py`: spot audit of automated QRS detections against raw 1,000 Hz ECG waveforms on 3 contrasting nights.
+  * `07_pilot_demo.py`: offline dry run of the silent personal pilot workflow on synthetic data.
+* `src/vitalstral/pilot.py`: local first personal pilot engine with wearable CSV/JSON parsers, bedtime relative evening cutoffs, cold start shrinkage, `Timestral-5M` inference, immutable forecast logging, morning 1 to 5 rating gate, and full local purge.
+* `tests/`: unit and invariant tests for midnight crossings, repeated participant ID grouping, missing calendar days, HRV gap non bridging, strict post cutoff leakage, and pilot store gating.
 * `reports/`: generated audit, benchmark, environment, and decision reports (no raw health data).
 
 ## Privacy

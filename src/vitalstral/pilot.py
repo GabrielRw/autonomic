@@ -1,0 +1,388 @@
+"""Local-first personal pilot engine for open source wearable recovery forecasting.
+
+Features:
+- Parsers for generic wearable CSV exports and Gadgetbridge/Garmin JSON exports.
+- Bedtime-relative evening cutoff calculation (strictly causal from past sleep onsets).
+- Silent evening forecast generator using Timestral-5M (log space for RMSSD, native NaN
+  handling) plus EWMA7 reference, with automatic cold-start shrinkage for nights 0 to 6.
+- Append-only local JSONL store enforcing:
+    1. Immutable forecast records (no overwrite for the same target date).
+    2. Morning 1 to 5 subjective readiness rating gate BEFORE revealing the forecast.
+    3. Straightforward full local deletion via `purge_all()`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+MODEL_VERSION_TIMESTRAL = "mistralai/Timestral-5M@bdd20cfc15a3"
+MODEL_VERSION_COLD_START = "cold_start_shrinkage_v1"
+
+
+@dataclass(frozen=True)
+class ForecastRecord:
+    """Immutable daily silent forecast saved at the evening cutoff."""
+
+    forecast_id: str
+    target_date: str  # YYYY-MM-DD (wake date of the upcoming night)
+    cutoff_ts: str  # ISO local timestamp
+    created_at_utc: str
+    target_metric: str  # e.g. 'night_rmssd' or 'resting_hr'
+    model_version: str
+    mode: str  # 'timestral_5m' or 'cold_start'
+    p10: float | None
+    p50: float
+    p90: float | None
+    ewma7: float | None
+    age_last_reading_days: int | None
+    prior_nights_count: int
+    missing_fields: list[str]
+    sync_state: str
+    revealed: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def parse_generic_wearable_csv(path: Path) -> pd.DataFrame:
+    """Normalize a wearable daily summary CSV into a standard schema.
+
+    Accepts flexible column aliases without mutating the source file:
+    date, night_rmssd / hrv_rmssd / hrv, resting_hr / mean_hr / rhr,
+    sleep_start, sleep_end, workout_dur_min.
+    """
+    df = pd.read_csv(path)
+    col_map = {c.lower().strip(): c for c in df.columns}
+
+    def pick(aliases: tuple[str, ...]) -> pd.Series | None:
+        for a in aliases:
+            if a in col_map:
+                return df[col_map[a]]
+        return None
+
+    date_s = pick(("date", "wake_date", "calendar_date", "day"))
+    if date_s is None:
+        raise ValueError(f"No date column found in {path}; columns={list(df.columns)}")
+
+    out = pd.DataFrame()
+    out["date"] = pd.to_datetime(date_s).dt.normalize()
+
+    hrv_s = pick(("night_rmssd", "hrv_rmssd", "rmssd", "overnight_hrv", "hrv"))
+    out["night_rmssd"] = pd.to_numeric(hrv_s, errors="coerce") if hrv_s is not None else np.nan
+
+    hr_s = pick(("resting_hr", "mean_hr", "rhr", "night_hr", "avg_sleep_hr"))
+    out["resting_hr"] = pd.to_numeric(hr_s, errors="coerce") if hr_s is not None else np.nan
+
+    ss = pick(("sleep_start", "bedtime", "sleep_onset"))
+    se = pick(("sleep_end", "wake_time", "sleep_offset"))
+    out["sleep_start"] = ss.astype(str) if ss is not None else None
+    out["sleep_end"] = se.astype(str) if se is not None else None
+
+    wd = pick(("workout_dur_min", "exercise_min", "training_min"))
+    out["workout_dur_min"] = pd.to_numeric(wd, errors="coerce") if wd is not None else np.nan
+
+    out = out.sort_values("date").drop_duplicates(subset=["date"], keep="last").reset_index(drop=True)
+    return out
+
+
+def parse_gadgetbridge_or_garmin_json(path: Path) -> pd.DataFrame:
+    """Normalize a Gadgetbridge or Garmin-style JSON list export into standard daily rows."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(raw, dict):
+        # Support wrapper dicts such as {"daily": [...]} or {"records": [...]}
+        for key in ("daily", "records", "sleep", "data", "items"):
+            if key in raw and isinstance(raw[key], list):
+                raw = raw[key]
+                break
+    if not isinstance(raw, list):
+        raise ValueError(f"Expected JSON array or wrapped list in {path}")
+
+    rows = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        d_val = (
+            item.get("date")
+            or item.get("calendarDate")
+            or item.get("wakeDate")
+            or item.get("timestamp")
+        )
+        if not d_val:
+            continue
+        hrv_val = (
+            item.get("night_rmssd")
+            or item.get("hrv_rmssd")
+            or item.get("lastNightAvg")
+            or item.get("avgOvernightHrv")
+            or item.get("rmssd")
+        )
+        hr_val = (
+            item.get("resting_hr")
+            or item.get("restingHeartRate")
+            or item.get("mean_hr")
+            or item.get("avgSleepHr")
+        )
+        rows.append(
+            {
+                "date": pd.to_datetime(d_val).normalize(),
+                "night_rmssd": pd.to_numeric(hrv_val, errors="coerce") if hrv_val is not None else np.nan,
+                "resting_hr": pd.to_numeric(hr_val, errors="coerce") if hr_val is not None else np.nan,
+                "sleep_start": item.get("sleep_start") or item.get("sleepStartTimestampLocal"),
+                "sleep_end": item.get("sleep_end") or item.get("sleepEndTimestampLocal"),
+                "workout_dur_min": pd.to_numeric(item.get("workout_dur_min"), errors="coerce")
+                if item.get("workout_dur_min") is not None
+                else np.nan,
+            }
+        )
+    if not rows:
+        return pd.DataFrame(columns=["date", "night_rmssd", "resting_hr", "sleep_start", "sleep_end", "workout_dur_min"])
+    return pd.DataFrame(rows).sort_values("date").drop_duplicates(subset=["date"], keep="last").reset_index(drop=True)
+
+
+def _clock_to_evening_minutes(ts_str: str) -> float | None:
+    """Convert a sleep onset timestamp or HH:MM clock into minutes since 12:00 noon.
+
+    Examples:
+      22:30 -> +630 min (10.5 hours after noon)
+      00:45 -> +765 min (12.75 hours after noon, past midnight)
+      20:00 -> +480 min
+    """
+    if ts_str is None or str(ts_str).lower() in ("none", "nan", "nat", ""):
+        return None
+    s = str(ts_str).strip()
+    try:
+        dt = pd.to_datetime(s)
+        total_min = dt.hour * 60.0 + dt.minute + dt.second / 60.0
+    except Exception:
+        parts = s.split(":")
+        if len(parts) < 2:
+            return None
+        try:
+            total_min = float(parts[0]) * 60.0 + float(parts[1])
+        except ValueError:
+            return None
+    # Shift hours [00:00..11:59] past midnight (+24h) relative to 12:00 noon
+    if total_min < 12.0 * 60.0:
+        total_min += 24.0 * 60.0
+    return total_min - 12.0 * 60.0
+
+
+def compute_bedtime_cutoff(
+    sleep_history_df: pd.DataFrame,
+    as_of_date: pd.Timestamp,
+    lead_hours: float = 2.0,
+    fallback_hour: int = 20,
+    lookback_days: int = 14,
+    min_nights: int = 3,
+) -> pd.Timestamp:
+    """Compute a strictly causal bedtime-relative evening cutoff timestamp for `as_of_date`.
+
+    Uses only sleep onset records with `date < as_of_date`.
+    Addresses the BUT CGM finding that 68.9% of days contain meals at or after 20:00.
+    """
+    evening_day = pd.Timestamp(as_of_date).normalize() - pd.Timedelta(days=1)
+    default_cutoff = evening_day + pd.Timedelta(hours=fallback_hour)
+    if sleep_history_df.empty or "sleep_start" not in sleep_history_df.columns:
+        return default_cutoff
+
+    past = sleep_history_df[pd.to_datetime(sleep_history_df["date"]).dt.normalize() < pd.Timestamp(as_of_date).normalize()].copy()
+    past = past.tail(lookback_days)
+    mins = [m for m in (_clock_to_evening_minutes(x) for x in past["sleep_start"]) if m is not None]
+    if len(mins) < min_nights:
+        return default_cutoff
+
+    median_onset_min_after_noon = float(np.median(mins))
+    cutoff_min_after_noon = median_onset_min_after_noon - lead_hours * 60.0
+    # Clamp sensibly between 18:00 (360 min after noon) and 23:30 (690 min after noon)
+    cutoff_min_after_noon = max(360.0, min(690.0, cutoff_min_after_noon))
+    return evening_day + pd.Timedelta(hours=12) + pd.Timedelta(minutes=cutoff_min_after_noon)
+
+
+def forecast_recovery_evening(
+    history_df: pd.DataFrame,
+    target_date: pd.Timestamp,
+    target_metric: str = "night_rmssd",
+    forecaster: Any | None = None,
+    cold_start_pop_prior: float | None = None,
+    daytime_phys_estimate: float | None = None,
+    context_len: int = 56,
+    lead_hours: float = 2.0,
+    sync_state: str = "synced",
+) -> ForecastRecord:
+    """Generate a single immutable evening forecast strictly from rows with date < target_date."""
+    t_date = pd.Timestamp(target_date).normalize()
+    past = history_df[pd.to_datetime(history_df["date"]).dt.normalize() < t_date].copy()
+    past = past.sort_values("date").reset_index(drop=True)
+
+    cutoff_ts = compute_bedtime_cutoff(past, as_of_date=t_date, lead_hours=lead_hours)
+    missing_fields: list[str] = []
+
+    if target_metric not in past.columns:
+        valid_vals = np.array([], dtype=float)
+        age_last: int | None = None
+        ewma7: float | None = None
+        missing_fields.append(target_metric)
+    else:
+        # Build consecutive daily calendar ending strictly at t_date - 1
+        y_col = pd.to_numeric(past[target_metric], errors="coerce")
+        if len(past) > 0:
+            idx = pd.date_range(past["date"].min(), t_date - pd.Timedelta(days=1), freq="D")
+            s = pd.Series(y_col.to_numpy(dtype=float), index=pd.to_datetime(past["date"]).dt.normalize())
+            s = s.groupby(level=0).last().reindex(idx)
+            valid_idx = s.dropna().index
+            if len(valid_idx) > 0:
+                age_last = int((t_date - valid_idx[-1]).days)
+            else:
+                age_last = None
+                missing_fields.append(target_metric)
+            ewma_s = s.ewm(span=7, min_periods=2, adjust=True).mean()
+            ewma7 = float(ewma_s.iloc[-1]) if np.isfinite(ewma_s.iloc[-1]) else None
+            arr = s.to_numpy(dtype=float)
+            valid_vals = arr[np.isfinite(arr)]
+        else:
+            arr = np.array([], dtype=float)
+            valid_vals = arr
+            age_last = None
+            ewma7 = None
+            missing_fields.append(target_metric)
+
+    prior_n = int(len(valid_vals))
+    if prior_n == 0 or (age_last is not None and age_last > 3):
+        missing_fields.append("recent_target_obs")
+
+    use_log = "rmssd" in target_metric.lower() or "hrv" in target_metric.lower()
+
+    if prior_n >= 7 and forecaster is not None:
+        ctx = arr[-context_len:].copy()
+        work_ctx = np.log(np.where(ctx > 0, ctx, np.nan)) if use_log else ctx
+        fc = forecaster.forecast(work_ctx, prediction_length=1)
+        q_levels = [float(x) for x in fc.quantile_levels]
+        q_arr = np.asarray(fc.quantiles).reshape(-1, len(q_levels))[0]
+        i10 = int(np.argmin([abs(lv - 0.1) for lv in q_levels]))
+        i50 = int(np.argmin([abs(lv - 0.5) for lv in q_levels]))
+        i90 = int(np.argmin([abs(lv - 0.9) for lv in q_levels]))
+        v10, v50, v90 = float(q_arr[i10]), float(q_arr[i50]), float(q_arr[i90])
+        if use_log:
+            v10, v50, v90 = float(np.exp(v10)), float(np.exp(v50)), float(np.exp(v90))
+        p10, p50, p90 = round(v10, 3), round(v50, 3), round(v90, 3)
+        mode = "timestral_5m"
+        model_version = MODEL_VERSION_TIMESTRAL
+    else:
+        # Cold-start shrinkage: blend personal median (if any), daytime physiology, and prior
+        if cold_start_pop_prior is None:
+            cold_start_pop_prior = 54.0 if use_log else 56.0
+        if prior_n > 0:
+            personal_med = float(np.median(valid_vals))
+            w_personal = prior_n / (prior_n + 2.0)
+            anchor = w_personal * personal_med + (1.0 - w_personal) * cold_start_pop_prior
+        elif daytime_phys_estimate is not None and np.isfinite(daytime_phys_estimate):
+            anchor = float(daytime_phys_estimate)
+        else:
+            anchor = float(cold_start_pop_prior)
+            missing_fields.append("daytime_physiology")
+        p10 = None
+        p50 = round(anchor, 3)
+        p90 = None
+        mode = "cold_start"
+        model_version = MODEL_VERSION_COLD_START
+
+    fid_raw = f"{t_date.date()}|{target_metric}|{cutoff_ts.isoformat()}|{model_version}"
+    forecast_id = hashlib.sha256(fid_raw.encode("utf-8")).hexdigest()[:16]
+    return ForecastRecord(
+        forecast_id=forecast_id,
+        target_date=str(t_date.date()),
+        cutoff_ts=cutoff_ts.isoformat(),
+        created_at_utc=datetime.now(timezone.utc).isoformat(),
+        target_metric=target_metric,
+        model_version=model_version,
+        mode=mode,
+        p10=p10,
+        p50=p50,
+        p90=p90,
+        ewma7=round(ewma7, 3) if ewma7 is not None else None,
+        age_last_reading_days=age_last,
+        prior_nights_count=prior_n,
+        missing_fields=sorted(set(missing_fields)),
+        sync_state=sync_state,
+        revealed=False,
+    )
+
+
+class PilotStore:
+    """Append-only local JSONL store enforcing immutability and morning rating gating."""
+
+    def __init__(self, store_dir: Path) -> None:
+        self.store_dir = Path(store_dir)
+        self.forecasts_path = self.store_dir / "forecasts.jsonl"
+        self.ratings_path = self.store_dir / "morning_ratings.jsonl"
+
+    def _read_jsonl(self, path: Path) -> list[dict[str, Any]]:
+        if not path.exists():
+            return []
+        rows = []
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rows.append(json.loads(line))
+        return rows
+
+    def _append_jsonl(self, path: Path, payload: dict[str, Any]) -> None:
+        self.store_dir.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(payload) + "\n")
+
+    def record_forecast(self, record: ForecastRecord) -> None:
+        """Persist an immutable forecast; refuses to overwrite an existing date+metric entry."""
+        existing = self._read_jsonl(self.forecasts_path)
+        for row in existing:
+            if row["target_date"] == record.target_date and row["target_metric"] == record.target_metric:
+                raise ValueError(
+                    f"Immutable forecast already exists for {record.target_date} ({record.target_metric})"
+                )
+        self._append_jsonl(self.forecasts_path, record.to_dict())
+
+    def record_morning_rating(self, target_date: str, rating_1_to_5: int, notes: str = "") -> dict[str, Any]:
+        """Log subjective morning recovery rating (integer 1 to 5) before revealing forecast."""
+        if not isinstance(rating_1_to_5, int) or not (1 <= rating_1_to_5 <= 5):
+            raise ValueError(f"rating_1_to_5 must be an integer in [1, 5], got {rating_1_to_5!r}")
+        entry = {
+            "target_date": str(pd.Timestamp(target_date).date()),
+            "rating_1_to_5": int(rating_1_to_5),
+            "notes": str(notes),
+            "logged_at_utc": datetime.now(timezone.utc).isoformat(),
+        }
+        self._append_jsonl(self.ratings_path, entry)
+        return entry
+
+    def get_revealable_forecast(self, target_date: str, target_metric: str = "night_rmssd") -> dict[str, Any]:
+        """Return saved forecast ONLY if a morning rating has already been logged for target_date."""
+        d_str = str(pd.Timestamp(target_date).date())
+        ratings = self._read_jsonl(self.ratings_path)
+        has_rating = any(r["target_date"] == d_str for r in ratings)
+        if not has_rating:
+            raise PermissionError(
+                f"Cannot reveal forecast for {d_str} before a morning 1 to 5 rating is logged"
+            )
+        forecasts = self._read_jsonl(self.forecasts_path)
+        for row in forecasts:
+            if row["target_date"] == d_str and row["target_metric"] == target_metric:
+                out = dict(row)
+                out["revealed"] = True
+                return out
+        raise KeyError(f"No forecast found for {d_str} ({target_metric})")
+
+    def purge_all(self) -> None:
+        """Delete all local pilot logs cleanly."""
+        if self.forecasts_path.exists():
+            self.forecasts_path.unlink()
+        if self.ratings_path.exists():
+            self.ratings_path.unlink()
+        if self.store_dir.exists() and not any(self.store_dir.iterdir()):
+            self.store_dir.rmdir()
