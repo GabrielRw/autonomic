@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from datetime import timedelta
 from pathlib import Path
 
 import numpy as np
@@ -163,7 +164,7 @@ def load_recording_sleep(rec_dir: Path, rec_id: str) -> tuple[pd.DataFrame, list
             end = pd.Timestamp(f"{d_str} {e_str}")
             start = pd.Timestamp(f"{d_str} {s_str}")
             if start > end:
-                start = start - pd.Timedelta(days=1)
+                start = start - timedelta(days=1)
         except Exception as e:
             issues.append(f"sleep_parse_error:row_{i}:{e}")
             continue
@@ -264,7 +265,7 @@ def load_recording_activities(rec_dir: Path, rec_id: str) -> tuple[pd.DataFrame,
         if pd.isna(start_ts) or not np.isfinite(dur_min) or dur_min < 0:
             issues.append(f"activity_bad_row:{i}")
             continue
-        end_ts = start_ts + pd.Timedelta(minutes=dur_min)
+        end_ts = start_ts + timedelta(minutes=dur_min)
         z1 = (
             pd.to_numeric(str(r.get("Zone 1", "")).replace(",", "."), errors="coerce")
             if "Zone 1" in df.columns
@@ -363,9 +364,9 @@ def build_recording_night_rows(
         end = r["sleep_end"]
         dur_span = r["duration_span_min"]
         wake_date = r["wake_date"]
-        evening_date = wake_date - pd.Timedelta(days=1)
-        cutoff = evening_date + pd.Timedelta(hours=cutoff_hour)
-        morning_bound = wake_date + pd.Timedelta(hours=6)
+        evening_date = wake_date - timedelta(days=1)
+        cutoff = evening_date + timedelta(hours=cutoff_hour)
+        morning_bound = wake_date + timedelta(hours=6)
 
         status = "eligible"
         if overlap_mask[idx]:
@@ -401,7 +402,7 @@ def build_recording_night_rows(
             meals_agg[(meals_agg["ts"] >= day_start) & (meals_agg["ts"] < cutoff)] if not meals_agg.empty else meals_agg
         )
         meals_same_day_all = (
-            meals_agg[(meals_agg["ts"] >= day_start) & (meals_agg["ts"] < day_start + pd.Timedelta(days=1))]
+            meals_agg[(meals_agg["ts"] >= day_start) & (meals_agg["ts"] < day_start + timedelta(days=1))]
             if not meals_agg.empty
             else meals_agg
         )

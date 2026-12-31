@@ -17,6 +17,7 @@ import tempfile
 import threading
 import time
 from dataclasses import dataclass, field
+from datetime import timedelta
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,18 +35,36 @@ from autonomic.pilot import (
 )
 from autonomic.track_d_events import assign_contiguous_episodes
 
-DEFAULT_SNAPSHOT_REL = (
-    "models--mistralai--Timestral-5M/snapshots/bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f"
-)
+MODEL_REPO_ID = "mistralai/Timestral-5M"
+MODEL_CACHE_DIRNAME = "models--mistralai--Timestral-5M"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STATIC_INDEX = Path(__file__).resolve().parent / "static" / "index.html"
 
 
-def _find_cached_snapshot(cache_dir: Path) -> Path | None:
-    candidate = cache_dir / DEFAULT_SNAPSHOT_REL
-    if candidate.exists():
-        return candidate
-    return None
+def _find_latest_snapshot_in_hub(hub_dir: Path) -> Path | None:
+    snaps_root = hub_dir / MODEL_CACHE_DIRNAME / "snapshots"
+    if not snaps_root.is_dir():
+        return None
+    candidates = [
+        p
+        for p in snaps_root.iterdir()
+        if p.is_dir() and ((p / "config.json").exists() or any(p.glob("*.safetensors")))
+    ]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda p: p.stat().st_mtime)
+
+
+def _resolve_model_source(cache_dir: Path, allow_download: bool = False) -> tuple[str | None, bool]:
+    """Return (model_path_or_repo_id, local_files_only) checking custom and default HF caches."""
+    search_roots = [cache_dir, Path.home() / ".cache" / "huggingface" / "hub"]
+    for root in search_roots:
+        snap = _find_latest_snapshot_in_hub(root)
+        if snap is not None:
+            return str(snap), True
+    if allow_download:
+        return MODEL_REPO_ID, False
+    return None, True
 
 
 @dataclass
@@ -55,6 +74,7 @@ class AutonomicAppState:
     pilot_dir: Path = field(default_factory=lambda: Path(".autonomic_pilot"))
     cache_dir: Path = field(default_factory=lambda: REPO_ROOT / ".cache" / "hf")
     enable_models: bool = True
+    allow_download: bool = False
 
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
     _forecaster: Any | None = field(default=None, init=False, repr=False)
@@ -68,15 +88,16 @@ class AutonomicAppState:
         with self._lock:
             if not self._forecaster_checked:
                 self._forecaster_checked = True
-                snap = _find_cached_snapshot(self.cache_dir)
-                if snap is not None:
+                source, local_only = _resolve_model_source(self.cache_dir, allow_download=self.allow_download)
+                if source is not None:
                     try:
                         from timestral import TimestralForecaster
 
                         self._forecaster = TimestralForecaster.from_pretrained(
-                            str(snap),
+                            source,
                             device="cpu",
-                            local_files_only=True,
+                            cache_dir=str(self.cache_dir) if not local_only else None,
+                            local_files_only=local_only,
                         )
                     except Exception:
                         self._forecaster = None
@@ -88,26 +109,27 @@ class AutonomicAppState:
         with self._lock:
             if not self._imputer_checked:
                 self._imputer_checked = True
-                snap = _find_cached_snapshot(self.cache_dir)
-                if snap is not None:
+                source, local_only = _resolve_model_source(self.cache_dir, allow_download=self.allow_download)
+                if source is not None:
                     try:
                         from timestral_ops import TimestralImputer
 
                         self._imputer = TimestralImputer.from_pretrained(
-                            str(snap),
+                            source,
                             device="cpu",
-                            local_files_only=True,
+                            cache_dir=str(self.cache_dir) if not local_only else None,
+                            local_files_only=local_only,
                         )
                     except Exception:
                         self._imputer = None
             return self._imputer
 
     def status(self) -> dict[str, Any]:
-        snap = _find_cached_snapshot(self.cache_dir)
-        has_weights = snap is not None and self.enable_models
+        source, local_only = _resolve_model_source(self.cache_dir, allow_download=self.allow_download)
+        has_source = source is not None and self.enable_models
         has_timestral = False
         has_imputer = False
-        if has_weights:
+        if has_source:
             try:
                 import timestral  # noqa: F401
 
@@ -127,7 +149,8 @@ class AutonomicAppState:
         return {
             "app": "Autonomic Studio",
             "mode": "timestral_5m_cpu" if has_timestral else "statistical_fallback",
-            "weights_cached": snap is not None,
+            "weights_cached": source is not None and local_only,
+            "allow_download": self.allow_download,
             "enable_models": self.enable_models,
             "forecaster_ready": has_timestral,
             "imputer_ready": has_imputer,
@@ -304,7 +327,7 @@ def run_blind_forecast(
     if df.empty:
         raise ValueError("Load demo data or upload a CSV/JSON file before generating a forecast.")
 
-    target_date = df["date"].max() + pd.Timedelta(days=1)
+    target_date = df["date"].max() + timedelta(days=1)
     d_str = str(target_date.date())
     store = PilotStore(state.pilot_dir)
 
@@ -686,6 +709,10 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
                 self.end_headers()
                 self.wfile.write(html)
                 return
+            if path == "/favicon.ico":
+                self.send_response(HTTPStatus.NO_CONTENT)
+                self.end_headers()
+                return
             if path == "/api/status":
                 self._send_json(state.status())
                 return
@@ -768,6 +795,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--pilot-dir", default=".autonomic_pilot", help="Directory for local JSONL pilot logs.")
     parser.add_argument("--cache-dir", default=str(REPO_ROOT / ".cache" / "hf"), help="Hugging Face cache directory.")
     parser.add_argument(
+        "--download",
+        action="store_true",
+        help="Download Timestral-5M weights from Hugging Face if not cached locally.",
+    )
+    parser.add_argument(
         "--no-models",
         action="store_true",
         help="Use fast statistical fallback without loading weights.",
@@ -778,6 +810,7 @@ def main(argv: list[str] | None = None) -> None:
         pilot_dir=Path(args.pilot_dir),
         cache_dir=Path(args.cache_dir),
         enable_models=not args.no_models,
+        allow_download=bool(args.download),
     )
     server = build_server(args.host, args.port, state)
     info = state.status()
