@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0",
+  "project": "autonomic",
+  "updated_at": "2026-12-31",
+  "experiments": [
+    {
+      "experiment_id": "track-a-val",
+      "model_version": "mistralai/Timestral-5M@bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f (timestral==1.0.0@a534bdbd244d) + Ridge/Huber/XGBoost",
+      "dataset": "1000-days-of-hrv (N=1, 1057 daily rows)",
+      "dataset_hash": "sha256:733d964c649f97b493aad43f40c4b8363052e366f929d99a4c926d1afdf300e9",
+      "split": "dev iloc[0:634] (2023-01-01..2024-09-25), val iloc[634:845] (2024-09-26..2025-04-24), holdout untouched",
+      "seed": 42,
+      "key_metrics": {
+        "night_rmssd_best_mae_ms": {"model": "timestral_5m_ctx112_log", "mae": 5.091, "cov80": 0.770, "baseline_med7": 5.560, "baseline_ewma7": 5.097},
+        "rmssd_best_mae_ms": {"model": "huber_hist_train_resid_med7", "mae": 12.747, "baseline_med7": 13.377},
+        "mean_hr_best_mae_bpm": {"model": "huber_hist_raw", "mae": 2.516, "baseline_med7": 2.873}
+      },
+      "reproduction_command": ".venv/bin/python scripts/03_run_track_a.py",
+      "report_path": "reports/track_a_report.md"
+    },
+    {
+      "experiment_id": "track-a-holdout",
+      "model_version": "frozen_config.json (Timestral-5M@bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f + Ridge/Huber)",
+      "dataset": "1000-days-of-hrv (N=1, 1057 daily rows)",
+      "dataset_hash": "sha256:733d964c649f97b493aad43f40c4b8363052e366f929d99a4c926d1afdf300e9",
+      "split": "single-shot untouched holdout iloc[845:1057] (2025-04-25..2025-11-22)",
+      "seed": 42,
+      "key_metrics": {
+        "night_rmssd_n196": {"ridge_hist_log": 5.676, "timestral_5m_ctx112_log": 5.715, "cov80": 0.781, "baseline_ewma7": 5.813, "baseline_med7": 6.293},
+        "rmssd_n202": {"timestral_5m_ctx28_nan": 11.929, "cov80": 0.767, "baseline_ewma7": 12.302, "baseline_med7": 13.177},
+        "mean_hr_n202": {"huber_hist_raw": 3.406, "timestral_5m_ctx56_nan": 3.452, "cov80": 0.777, "baseline_ewma7": 3.766, "baseline_med7": 4.129}
+      },
+      "reproduction_command": ".venv/bin/python scripts/05_evaluate_holdout.py",
+      "report_path": "reports/holdout_results.json"
+    },
+    {
+      "experiment_id": "track-b-but-cgm",
+      "model_version": "Ridge/Huber/XGBoost + Timestral-5M@bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f (15m phys check)",
+      "dataset": "BUT CGM v1.0.0 (CC BY 4.0, 966 lightweight CSVs, 58 participants, 533 clean nights, 475 with prior history)",
+      "dataset_hash": "physionet:but-cgm/1.0.0 SHA256SUMS.txt (966/966 verified, 0 mismatches)",
+      "split": "5-fold GroupKFold by 3-digit participant ID (repeats 154 and 155 isolated)",
+      "seed": 42,
+      "key_metrics": {
+        "food_over_HT_rmssd_ridge_diff_ms": -0.028,
+        "food_over_HT_rmssd_ci95": [-0.155, 0.090],
+        "food_over_HTP_rmssd_ridge_diff_ms": -0.010,
+        "food_over_HTP_hr_ridge_diff_bpm": -0.046,
+        "pct_days_meal_at_or_after_20": 68.9,
+        "cold_start_night0_rmssd_pop_vs_TP": [17.774, 15.659],
+        "cold_start_night0_hr_pop_vs_TP": [5.132, 3.716]
+      },
+      "reproduction_command": ".venv/bin/python scripts/02_audit_but_cohort.py && .venv/bin/python scripts/04_run_track_b.py",
+      "report_path": "reports/track_b_report.md"
+    },
+    {
+      "experiment_id": "but-cgm-raw-ecg-audit",
+      "model_version": "5-25 Hz Butterworth sosfiltfilt + adaptive envelope R-peak detector",
+      "dataset": "BUT CGM v1.0.0 raw 1000 Hz ECG HDF5 (148001, 103001, 114001; 36 five-minute windows)",
+      "dataset_hash": "physionet:but-cgm/1.0.0 SHA256SUMS.txt (3/3 verified)",
+      "split": "12 evenly spaced 5-minute sleep windows per night",
+      "seed": 0,
+      "key_metrics": {
+        "148001_low_rmssd": {"align_pct": 100.0, "snr": 18.53, "f1": 0.9997, "rmssd_diff_ms": 0.069},
+        "103001_typical": {"align_pct": 99.93, "snr": 52.17, "f1": 0.9991, "rmssd_diff_ms": 0.070},
+        "114001_high_rmssd": {"align_pct": 100.0, "snr": 48.02, "f1": 1.0000, "rmssd_diff_ms": 0.061}
+      },
+      "reproduction_command": ".venv/bin/python scripts/06_audit_raw_ecg.py",
+      "report_path": "reports/ecg_audit_report.md"
+    },
+    {
+      "experiment_id": "track-c-lifesnaps",
+      "model_version": "mistralai/Timestral-5M@bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f + Ridge/Huber/XGBoost",
+      "dataset": "LifeSnaps (Zenodo 10.5281/zenodo.7229547, CC BY 4.0, 71 participants, 7973 reindexed daily rows)",
+      "dataset_hash": "sha256:82c84ee495be4b0ff636a8a44271ffb124e2358d9dd52012b529b897f3d54963 (archive md5:726afe263ab4b900a721eac19b2ca13a)",
+      "split": "Zero-shot per participant (causal) and 5-fold GroupKFold by participant id (>=10 scored days)",
+      "seed": 42,
+      "key_metrics": {
+        "rmssd_n1656_u35": {"timestral_5m_ctx56_nan": 7.251, "cov80": 0.769, "win_pct_vs_med7": 80.0, "baseline_ewma7": 7.495, "baseline_med7": 7.806, "latency_ms_batched": 0.26},
+        "resting_hr_n3157_u60": {"huber_hist_behav_resid_med7": 0.925, "baseline_last": 0.942, "timestral_5m_ctx112_nan": 0.971, "baseline_med7": 1.567},
+        "nremhr_n1638_u35": {"xgb_hist_behav_resid_med7": 3.462, "timestral_5m_ctx112_nan": 3.504, "baseline_ewma7": 3.637}
+      },
+      "reproduction_command": ".venv/bin/python scripts/08_run_track_c_lifesnaps.py",
+      "report_path": "reports/track_c_lifesnaps_report.md"
+    },
+    {
+      "experiment_id": "track-d-timestral-ops",
+      "model_version": "GabrielRw/timestral-ops==0.2.1@ea3727b1d693 + mistralai/Timestral-5M@bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f",
+      "dataset": "1000-days-of-hrv, BUT CGM v1.0.0 (484 24h windows), and LifeSnaps",
+      "dataset_hash": "combined verified hashes from Track A, Track B, and Track C",
+      "split": "D1a: 5-block chronological CV with 7d purge; D1b: 5-fold StratifiedGroupKFold by episode; D2: 5-fold StratifiedGroupKFold by participant; D3: interior gaps only",
+      "seed": 42,
+      "key_metrics": {
+        "d1a_binary_stressor_auroc": {"rolling_28d_zscore_logreg": 0.7011, "timestral_ops_hybrid": 0.6141},
+        "d1b_4class_macro_f1": {"timestral_ops_hybrid": 0.4576, "sick_recall": 0.824, "rolling_28d_zscore_logreg": 0.3959},
+        "d2_sport_auroc": {"tabular_summary_logreg": 0.8336, "timestral_ops_hybrid": 0.7824},
+        "d2_illness_auroc": {"timestral_ops_hybrid": 0.5649, "tabular_summary_xgb": 0.5634},
+        "d3_lifesnaps_rmssd_7d_mae": {"ts_bidirectional": 6.257, "cov80": 0.831, "linear": 7.204, "ffill": 9.000}
+      },
+      "reproduction_command": ".venv/bin/python scripts/09_run_track_d_timestral_ops.py",
+      "report_path": "reports/track_d_events_report.md"
+    }
+  ]
+}
