@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 380" width="980" height="380" role="img" aria-labelledby="chart-title chart-desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="chart-title">Autonomic: Ablations, Event Categorization, and Gap Imputation</title>
+  <desc id="chart-desc">Three panel summary of Track B meal logging contrasts in BUT CGM, Track D 4 class event categorization, and Track D 7 day LifeSnaps HRV gap imputation.</desc>
+  <rect x="1" y="1" width="978" height="378" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+  <text x="28" y="37" font-size="18" font-weight="700" fill="#0F172A">Autonomic: Ablations, Event Categorization, and Gap Imputation</text>
+  <text x="28" y="56" font-size="12" fill="#475569">Verified cross dataset findings from Track B (BUT CGM) and Track D (timestral-ops v0.2.1).</text>
+  <line x1="28" y1="69" x2="952" y2="69" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="28" y="95" font-size="13" font-weight="700" fill="#0F172A">Track B: Meal Logging Effect</text>
+  <text x="28" y="112" font-size="10.5" fill="#64748B">BUT CGM (58 users), RMSSD MAE diff (ms)</text>
+  <line x1="152.6" y1="138.0" x2="152.6" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="152.6" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">-0.2</text>
+  <line x1="204.0" y1="138.0" x2="204.0" y2="296.0" stroke="#64748B" stroke-width="1.2" stroke-dasharray="3,3"/>
+  <text x="204.0" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">0.0</text>
+  <line x1="255.4" y1="138.0" x2="255.4" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="255.4" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">+0.2</text>
+  <line x1="132.0" y1="296.0" x2="276.0" y2="296.0" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="125.0" y="157.5" text-anchor="end" font-size="9.5" fill="#475569">Ridge: +F vs H+T</text>
+  <line x1="164.1" y1="154.0" x2="227.1" y2="154.0" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="196.8" cy="154.0" r="3.6" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="283.0" y="157.5" font-size="9.5" fill="#64748B">-0.03</text>
+  <text x="125.0" y="182.0" text-anchor="end" font-size="9.5" fill="#475569">Ridge: +F vs H+T+P</text>
+  <line x1="170.1" y1="178.5" x2="232.0" y2="178.5" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="201.4" cy="178.5" r="3.6" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="283.0" y="182.0" font-size="9.5" fill="#64748B">-0.01</text>
+  <text x="125.0" y="206.5" text-anchor="end" font-size="9.5" fill="#475569">Huber: +F vs H+T</text>
+  <line x1="173.7" y1="203.0" x2="261.1" y2="203.0" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="216.9" cy="203.0" r="3.6" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="283.0" y="206.5" font-size="9.5" fill="#64748B">+0.05</text>
+  <text x="125.0" y="231.0" text-anchor="end" font-size="9.5" fill="#475569">Huber: +F vs H+T+P</text>
+  <line x1="169.0" y1="227.5" x2="266.2" y2="227.5" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="217.1" cy="227.5" r="3.6" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="283.0" y="231.0" font-size="9.5" fill="#64748B">+0.05</text>
+  <text x="125.0" y="255.5" text-anchor="end" font-size="9.5" fill="#475569">XGB: +F vs H+T</text>
+  <line x1="144.6" y1="252.0" x2="215.3" y2="252.0" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="179.1" cy="252.0" r="3.6" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="283.0" y="255.5" font-size="9.5" fill="#64748B">-0.10</text>
+  <text x="125.0" y="280.0" text-anchor="end" font-size="9.5" fill="#475569">XGB: +F vs H+T+P</text>
+  <line x1="162.1" y1="276.5" x2="215.1" y2="276.5" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="188.6" cy="276.5" r="3.6" fill="#64748B" stroke="#FFFFFF" stroke-width="1"/>
+  <text x="283.0" y="280.0" font-size="9.5" fill="#64748B">-0.06</text>
+  <text x="204.0" y="324.0" text-anchor="middle" font-size="9.5" fill="#64748B">MAE difference in ms (95% CI)</text>
+  <rect x="28" y="336" width="292" height="26" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="174" y="353" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">All 6 CIs cross zero. 68.9% eat at or after 20:00.</text>
+  <line x1="335" y1="84" x2="335" y2="362" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="352" y="95" font-size="13" font-weight="700" fill="#0F172A">Track D: 4 Class Event Types</text>
+  <text x="352" y="112" font-size="10.5" fill="#64748B">Episode grouped CV (n = 86, 4 classes)</text>
+  <rect x="352" y="122" width="10" height="8" rx="2" fill="#2563EB"/>
+  <text x="366" y="130" font-size="10" fill="#475569">Macro F1</text>
+  <rect x="424" y="122" width="10" height="8" rx="2" fill="#0D9488"/>
+  <text x="438" y="130" font-size="10" fill="#475569">Sick Recall</text>
+  <line x1="440.0" y1="138.0" x2="440.0" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="440.0" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">0.0</text>
+  <line x1="482.0" y1="138.0" x2="482.0" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="482.0" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">0.25</text>
+  <line x1="524.0" y1="138.0" x2="524.0" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="524.0" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">0.5</text>
+  <line x1="566.0" y1="138.0" x2="566.0" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="566.0" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">0.75</text>
+  <line x1="608.0" y1="138.0" x2="608.0" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="608.0" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">1.0</text>
+  <line x1="440.0" y1="296.0" x2="608.0" y2="296.0" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="433.0" y="158.0" text-anchor="end" font-size="9.5" font-weight="700" fill="#0F172A">timestral-ops</text>
+  <text x="433.0" y="169.0" text-anchor="end" font-size="9.5" font-weight="700" fill="#475569">Hybrid</text>
+  <rect x="440.0" y="148.0" width="76.9" height="11" rx="2.5" fill="#2563EB"/>
+  <text x="520.9" y="157.0" font-size="9" font-weight="700" fill="#1E40AF">0.46</text>
+  <rect x="440.0" y="161.0" width="138.4" height="11" rx="2.5" fill="#0D9488"/>
+  <text x="582.4" y="170.0" font-size="9" font-weight="700" fill="#115E59">82%</text>
+  <text x="433.0" y="200.5" text-anchor="end" font-size="9.5" font-weight="500" fill="#475569">28d Z Score</text>
+  <rect x="440.0" y="184.5" width="66.5" height="11" rx="2.5" fill="#2563EB"/>
+  <text x="510.5" y="193.5" font-size="9" font-weight="500" fill="#1E40AF">0.40</text>
+  <rect x="440.0" y="197.5" width="54.4" height="11" rx="2.5" fill="#0D9488"/>
+  <text x="498.4" y="206.5" font-size="9" font-weight="500" fill="#115E59">32%</text>
+  <text x="433.0" y="231.0" text-anchor="end" font-size="9.5" font-weight="500" fill="#0F172A">timestral-ops</text>
+  <text x="433.0" y="242.0" text-anchor="end" font-size="9.5" font-weight="500" fill="#475569">Pure</text>
+  <rect x="440.0" y="221.0" width="64.9" height="11" rx="2.5" fill="#2563EB"/>
+  <text x="508.9" y="230.0" font-size="9" font-weight="500" fill="#1E40AF">0.39</text>
+  <rect x="440.0" y="234.0" width="123.5" height="11" rx="2.5" fill="#0D9488"/>
+  <text x="567.5" y="243.0" font-size="9" font-weight="500" fill="#115E59">74%</text>
+  <text x="433.0" y="273.5" text-anchor="end" font-size="9.5" font-weight="500" fill="#475569">Tabular Win.</text>
+  <rect x="440.0" y="257.5" width="60.6" height="11" rx="2.5" fill="#2563EB"/>
+  <text x="504.6" y="266.5" font-size="9" font-weight="500" fill="#1E40AF">0.36</text>
+  <rect x="440.0" y="270.5" width="54.4" height="11" rx="2.5" fill="#0D9488"/>
+  <text x="498.4" y="279.5" font-size="9" font-weight="500" fill="#115E59">32%</text>
+  <text x="524.0" y="324.0" text-anchor="middle" font-size="9.5" fill="#64748B">Score (higher is better)</text>
+  <rect x="352" y="336" width="292" height="26" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="498" y="353" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1E40AF">Hybrid leads Macro F1 (0.458) and sick recall (82.4%).</text>
+  <line x1="659" y1="84" x2="659" y2="362" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="676" y="95" font-size="13" font-weight="700" fill="#0F172A">Track D: 7d HRV Gap Filling</text>
+  <text x="676" y="112" font-size="10.5" fill="#64748B">LifeSnaps RMSSD MAE (11 gaps, 77 points)</text>
+  <line x1="766.0" y1="138.0" x2="766.0" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="766.0" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">0</text>
+  <line x1="792.7" y1="138.0" x2="792.7" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="792.7" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">2</text>
+  <line x1="819.3" y1="138.0" x2="819.3" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="819.3" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">4</text>
+  <line x1="846.0" y1="138.0" x2="846.0" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="846.0" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">6</text>
+  <line x1="872.7" y1="138.0" x2="872.7" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="872.7" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">8</text>
+  <line x1="899.3" y1="138.0" x2="899.3" y2="296.0" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="899.3" y="310.0" text-anchor="middle" font-size="9.5" fill="#64748B">10</text>
+  <line x1="766.0" y1="296.0" x2="906.0" y2="296.0" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="759.0" y="166.0" text-anchor="end" font-size="9.5" font-weight="700" fill="#0F172A">Timestral Bidir</text>
+  <rect x="766.0" y="152.0" width="83.4" height="20" rx="3" fill="#2563EB"/>
+  <text x="854.4" y="166.0" font-size="9.5" font-weight="700" fill="#1E40AF">6.26 ms</text>
+  <text x="759.0" y="202.0" text-anchor="end" font-size="9.5" font-weight="500" fill="#475569">Linear Interp</text>
+  <rect x="766.0" y="188.0" width="96.1" height="20" rx="3" fill="#64748B"/>
+  <text x="867.1" y="202.0" font-size="9.5" font-weight="500" fill="#0F172A">7.20 ms</text>
+  <text x="759.0" y="238.0" text-anchor="end" font-size="9.5" font-weight="500" fill="#475569">Timestral Fwd</text>
+  <rect x="766.0" y="224.0" width="102.2" height="20" rx="3" fill="#94A3B8"/>
+  <text x="873.2" y="238.0" font-size="9.5" font-weight="500" fill="#0F172A">7.66 ms</text>
+  <text x="759.0" y="274.0" text-anchor="end" font-size="9.5" font-weight="500" fill="#475569">Forward Fill</text>
+  <rect x="766.0" y="260.0" width="120.0" height="20" rx="3" fill="#CBD5E1"/>
+  <text x="891.0" y="274.0" font-size="9.5" font-weight="500" fill="#0F172A">9.00 ms</text>
+  <text x="836.0" y="324.0" text-anchor="middle" font-size="9.5" fill="#64748B">Imputation MAE in ms (lower is better)</text>
+  <rect x="676" y="336" width="276" height="26" rx="6" fill="#F0FDFA" stroke="#99F6E4" stroke-width="1"/>
+  <text x="814" y="353" text-anchor="middle" font-size="9.5" font-weight="600" fill="#115E59">Bidir 80% cov: 83.1% (retrospective only).</text>
+</svg>
