@@ -98,11 +98,14 @@ def build_benchmark_overview() -> str:
     # =====================================================================
     # LEFT PANEL: Track C LifeSnaps Overnight RMSSD
     # =====================================================================
+    violet_rival = "#7C3AED"
     rmssd_rows = {row["model"]: row for row in lifesnaps["results"]["rmssd"]}
     selected_c = [
         ("timestral_5m_ctx56_nan", "Timestral 5M", BLUE_PRIMARY, "700"),
         ("huber_hist_behav_resid_med7", "Huber", SLATE_FITTED, "500"),
+        ("chronos_bolt_mini_ctx56_nan", "Chronos Bolt Mini", violet_rival, "600"),
         ("xgb_hist_behav_resid_med7", "XGBoost", SLATE_FITTED, "500"),
+        ("chronos_bolt_tiny_ctx56_nan", "Chronos Bolt Tiny", violet_rival, "500"),
         ("baseline_ewma7", "EWMA 7", SLATE_BASELINE, "500"),
         ("ridge_hist", "Ridge", SLATE_FITTED, "500"),
         ("baseline_med28", "28d Median", SLATE_BASELINE, "500"),
@@ -114,6 +117,7 @@ def build_benchmark_overview() -> str:
         key=lambda item: float(item[3]["eq_user_mae"]),
     )
     ts_c = rmssd_rows["timestral_5m_ctx56_nan"]
+    cm_c = rmssd_rows["chronos_bolt_mini_ctx56_nan"]
     n_users_c = int(ts_c["n_participants"])
     n_rows_c = int(ts_c["n_rows"])
 
@@ -123,12 +127,12 @@ def build_benchmark_overview() -> str:
     )
     lines.append(
         f'  <text x="28" y="112" font-size="11" fill="{INK_MUTED}">'
-        f"{n_users_c} users, {n_rows_c:,} scored days (zero shot vs pooled models)</text>"
+        f"{n_users_c} users, {n_rows_c:,} scored days (foundation vs tabular vs baselines)</text>"
     )
 
-    x_bar_min, x_bar_max = 122.0, 404.0
+    x_bar_min, x_bar_max = 148.0, 410.0
     d_min_c, d_max_c = 6.0, 9.3
-    y_grid_top, y_grid_bot = 126.0, 354.0
+    y_grid_top, y_grid_bot = 124.0, 354.0
 
     # Gridlines & X ticks
     for tick in [6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0]:
@@ -149,9 +153,9 @@ def build_benchmark_overview() -> str:
     )
 
     # Bars
-    y_start_c = 132.0
-    row_step_c = 27.5
-    bar_h_c = 18.0
+    y_start_c = 128.0
+    row_step_c = 22.4
+    bar_h_c = 15.0
     for idx, (label, color, weight, row) in enumerate(c_items):
         mae = float(row["eq_user_mae"])
         by = y_start_c + idx * row_step_c
@@ -159,16 +163,16 @@ def build_benchmark_overview() -> str:
         label_fill = INK_PRIMARY if label == "Timestral 5M" else INK_SECONDARY
         val_fill = BLUE_DARK_TEXT if label == "Timestral 5M" else INK_PRIMARY
         lines.append(
-            f'  <text x="{x_bar_min - 8:.1f}" y="{by + 13:.1f}" text-anchor="end" '
-            f'font-size="11" font-weight="{weight}" fill="{label_fill}">{escape(label)}</text>'
+            f'  <text x="{x_bar_min - 8:.1f}" y="{by + 11.2:.1f}" text-anchor="end" '
+            f'font-size="10" font-weight="{weight}" fill="{label_fill}">{escape(label)}</text>'
         )
         lines.append(
             f'  <rect x="{x_bar_min:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bar_h_c:.1f}" '
             f'rx="3" fill="{color}"/>'
         )
         lines.append(
-            f'  <text x="{x_bar_min + bw + 6:.1f}" y="{by + 13:.1f}" '
-            f'font-size="10.5" font-weight="{weight}" fill="{val_fill}">{mae:.3f} ms</text>'
+            f'  <text x="{x_bar_min + bw + 5:.1f}" y="{by + 11.2:.1f}" '
+            f'font-size="9.8" font-weight="{weight}" fill="{val_fill}">{mae:.3f} ms</text>'
         )
 
     # X axis label
@@ -179,17 +183,15 @@ def build_benchmark_overview() -> str:
 
     # Left callout pill
     win_pct = float(ts_c["win_pct_vs_med7"])
-    latency_ms = float(ts_c["latency_ms_per_call"])
-    cov_all = float(ts_c["iv_coverage_overall"]) * 100.0
-    cov_med = float(ts_c["iv_coverage_user_med"]) * 100.0
+    ts_crps = float(ts_c["eq_user_crps"])
+    cm_crps = float(cm_c["eq_user_crps"])
     lines.append(
         f'  <rect x="28" y="394" width="438" height="24" rx="6" '
         f'fill="{BLUE_LIGHT_BG}" stroke="{BLUE_LIGHT_BORDER}" stroke-width="1"/>'
     )
     lines.append(
         f'  <text x="247" y="410" text-anchor="middle" font-size="9.5" font-weight="600" fill="{BLUE_DARK_TEXT}">'
-        f"Timestral 5M: {win_pct:.0f}% win vs 7d med, {latency_ms:.2f} ms/call, "
-        f"{cov_all:.1f}% cov ({cov_med:.1f}% user med)</text>"
+        f"Timestral 5M: {win_pct:.0f}% win vs 7d med, CRPS {ts_crps:.3f} vs Chronos Mini {cm_crps:.3f}</text>"
     )
 
     # Panel divider

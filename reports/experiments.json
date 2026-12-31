@@ -69,15 +69,37 @@
     },
     {
       "experiment_id": "track-c-lifesnaps",
-      "model_version": "mistralai/Timestral-5M@bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f + Ridge/Huber/XGBoost",
+      "model_version": "mistralai/Timestral-5M@bdd20cfc15a3 (5M), amazon/chronos-bolt-tiny@b2a474ce261c (9M), amazon/chronos-bolt-mini@45d786f01ea3 (21M) + Ridge/Huber/XGBoost",
       "dataset": "LifeSnaps (Zenodo 10.5281/zenodo.7229547, CC BY 4.0, 71 participants, 7973 reindexed daily rows)",
       "dataset_hash": "sha256:82c84ee495be4b0ff636a8a44271ffb124e2358d9dd52012b529b897f3d54963 (archive md5:726afe263ab4b900a721eac19b2ca13a)",
-      "split": "Zero-shot per participant (causal) and 5-fold GroupKFold by participant id (>=10 scored days)",
+      "split": "Zero-shot per participant (causal, left NaN padded) and 5-fold GroupKFold by participant id (>=10 scored days)",
       "seed": 42,
       "key_metrics": {
-        "rmssd_n1656_u35": {"timestral_5m_ctx56_nan": 7.251, "cov80": 0.769, "win_pct_vs_med7": 80.0, "baseline_ewma7": 7.495, "baseline_med7": 7.806, "latency_ms_batched": 0.26},
-        "resting_hr_n3157_u60": {"huber_hist_behav_resid_med7": 0.925, "baseline_last": 0.942, "timestral_5m_ctx112_nan": 0.971, "baseline_med7": 1.567},
-        "nremhr_n1638_u35": {"xgb_hist_behav_resid_med7": 3.462, "timestral_5m_ctx112_nan": 3.504, "baseline_ewma7": 3.637}
+        "rmssd_n1656_u35": {
+          "timestral_5m_ctx56_nan": {"mae": 7.251, "crps": 5.647, "winkler_80": 32.57, "cov80": 0.769, "latency_ms": 8.04},
+          "chronos_bolt_mini_ctx56_nan": {"mae": 7.432, "crps": 5.728, "winkler_80": 32.26, "cov80": 0.782, "latency_ms": 3.38},
+          "chronos_bolt_tiny_ctx56_nan": {"mae": 7.453, "crps": 5.754, "winkler_80": 32.65, "cov80": 0.769, "latency_ms": 2.25},
+          "h2h_ts_vs_tiny_mae_diff": -0.202,
+          "h2h_ts_vs_mini_mae_diff": -0.181,
+          "h2h_ts_vs_tiny_crps_diff": -0.107,
+          "baseline_ewma7": 7.495,
+          "baseline_med7": 7.806
+        },
+        "resting_hr_n3157_u60": {
+          "huber_hist_behav_resid_med7": 0.925,
+          "baseline_last": 0.942,
+          "timestral_5m_ctx112_nan": {"mae": 0.971, "crps": 0.754, "winkler_80": 4.44, "cov80": 0.767, "latency_ms": 9.85},
+          "chronos_bolt_mini_ctx112_nan": {"mae": 1.002, "crps": 0.783, "winkler_80": 4.71, "cov80": 0.826, "latency_ms": 3.94},
+          "h2h_ts_vs_mini_mae_diff": -0.032,
+          "h2h_ts_vs_mini_crps_diff": -0.029
+        },
+        "nremhr_n1638_u35": {
+          "xgb_hist_behav_resid_med7": 3.462,
+          "timestral_5m_ctx112_nan": {"mae": 3.504, "crps": 2.765, "winkler_80": 16.66, "cov80": 0.769, "latency_ms": 10.34},
+          "chronos_bolt_mini_ctx112_nan": {"mae": 3.505, "crps": 2.768, "winkler_80": 16.65, "cov80": 0.769, "latency_ms": 7.99},
+          "h2h_ts_vs_mini_mae_diff": -0.001,
+          "h2h_ts_vs_mini_crps_diff": -0.003
+        }
       },
       "reproduction_command": ".venv/bin/python scripts/08_run_track_c_lifesnaps.py",
       "report_path": "reports/track_c_lifesnaps_report.md"

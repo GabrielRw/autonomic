@@ -1,8 +1,36 @@
 {
-  "git_revision": "1477479",
+  "git_revision": "9a4151f",
   "dataset": "LifeSnaps (Zenodo 10.5281/zenodo.7229547, CC BY 4.0)",
   "file": "daily_fitbit_sema_df_unprocessed.csv",
   "sha256": "82c84ee495be4b0ff636a8a44271ffb124e2358d9dd52012b529b897f3d54963",
+  "common_quantiles": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9
+  ],
+  "foundation_models": {
+    "timestral_5m": {
+      "repo": "mistralai/Timestral-5M",
+      "params": "5M",
+      "revision": "bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f"
+    },
+    "chronos_bolt_tiny": {
+      "repo": "amazon/chronos-bolt-tiny",
+      "params": "9M",
+      "revision": "b2a474ce261ca45f27a2113e01fc731cf34f9095"
+    },
+    "chronos_bolt_mini": {
+      "repo": "amazon/chronos-bolt-mini",
+      "params": "21M",
+      "revision": "45d786f01ea3f5a3aa89da750b4ffc276122e111"
+    }
+  },
   "load_audit": {
     "n_raw_rows": 7410,
     "n_duplicates_dropped": 0,
@@ -61,7 +89,10 @@
           -0.067
         ],
         "win_pct_vs_ewma7": 71.4,
-        "latency_ms_per_call": 0.26,
+        "eq_user_crps": 5.647,
+        "pooled_crps": 5.542,
+        "winkler_80": 32.572,
+        "latency_ms_per_call": 8.04,
         "iv_coverage_overall": 0.769,
         "iv_coverage_user_med": 0.787,
         "iv_width": 21.28
@@ -85,7 +116,10 @@
           -0.02
         ],
         "win_pct_vs_ewma7": 65.7,
-        "latency_ms_per_call": 0.28,
+        "eq_user_crps": 5.657,
+        "pooled_crps": 5.555,
+        "winkler_80": 32.625,
+        "latency_ms_per_call": 9.74,
         "iv_coverage_overall": 0.772,
         "iv_coverage_user_med": 0.773,
         "iv_width": 21.69
@@ -109,7 +143,10 @@
           -0.01
         ],
         "win_pct_vs_ewma7": 65.7,
-        "latency_ms_per_call": 0.57,
+        "eq_user_crps": 5.655,
+        "pooled_crps": 5.552,
+        "winkler_80": 32.576,
+        "latency_ms_per_call": 9.13,
         "iv_coverage_overall": 0.772,
         "iv_coverage_user_med": 0.773,
         "iv_width": 21.57
@@ -133,7 +170,10 @@
           -0.016
         ],
         "win_pct_vs_ewma7": 74.3,
-        "latency_ms_per_call": 0.05,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.11,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -157,10 +197,40 @@
           -0.038
         ],
         "win_pct_vs_ewma7": 74.3,
-        "latency_ms_per_call": 0.03,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.07,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
+      },
+      {
+        "model": "chronos_bolt_mini_ctx56_nan",
+        "n_rows": 1656,
+        "n_participants": 35,
+        "eq_user_mae": 7.432,
+        "pooled_mae": 7.232,
+        "bias": -0.687,
+        "diff_vs_med7": -0.374,
+        "ci_vs_med7": [
+          -0.812,
+          -0.012
+        ],
+        "win_pct_vs_med7": 65.7,
+        "diff_vs_ewma7": -0.063,
+        "ci_vs_ewma7": [
+          -0.328,
+          0.158
+        ],
+        "win_pct_vs_ewma7": 42.9,
+        "eq_user_crps": 5.728,
+        "pooled_crps": 5.597,
+        "winkler_80": 32.263,
+        "latency_ms_per_call": 3.38,
+        "iv_coverage_overall": 0.782,
+        "iv_coverage_user_med": 0.78,
+        "iv_width": 21.73
       },
       {
         "model": "xgb_hist_behav_resid_med7",
@@ -181,10 +251,40 @@
           0.165
         ],
         "win_pct_vs_ewma7": 74.3,
-        "latency_ms_per_call": 0.34,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.58,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
+      },
+      {
+        "model": "chronos_bolt_tiny_ctx56_nan",
+        "n_rows": 1656,
+        "n_participants": 35,
+        "eq_user_mae": 7.453,
+        "pooled_mae": 7.235,
+        "bias": -0.727,
+        "diff_vs_med7": -0.352,
+        "ci_vs_med7": [
+          -0.796,
+          0.031
+        ],
+        "win_pct_vs_med7": 65.7,
+        "diff_vs_ewma7": -0.041,
+        "ci_vs_ewma7": [
+          -0.305,
+          0.205
+        ],
+        "win_pct_vs_ewma7": 48.6,
+        "eq_user_crps": 5.754,
+        "pooled_crps": 5.61,
+        "winkler_80": 32.647,
+        "latency_ms_per_call": 2.25,
+        "iv_coverage_overall": 0.769,
+        "iv_coverage_user_med": 0.783,
+        "iv_width": 21.31
       },
       {
         "model": "baseline_ewma7",
@@ -205,6 +305,9 @@
           0.0
         ],
         "win_pct_vs_ewma7": 0.0,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -229,6 +332,9 @@
           0.186
         ],
         "win_pct_vs_ewma7": 57.1,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -253,10 +359,67 @@
           0.285
         ],
         "win_pct_vs_ewma7": 51.4,
-        "latency_ms_per_call": 0.02,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.06,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
+      },
+      {
+        "model": "chronos_bolt_mini_ctx56_log",
+        "n_rows": 1656,
+        "n_participants": 35,
+        "eq_user_mae": 7.534,
+        "pooled_mae": 7.325,
+        "bias": -1.125,
+        "diff_vs_med7": -0.272,
+        "ci_vs_med7": [
+          -0.691,
+          0.093
+        ],
+        "win_pct_vs_med7": 62.9,
+        "diff_vs_ewma7": 0.039,
+        "ci_vs_ewma7": [
+          -0.191,
+          0.261
+        ],
+        "win_pct_vs_ewma7": 37.1,
+        "eq_user_crps": 5.807,
+        "pooled_crps": 5.673,
+        "winkler_80": 33.045,
+        "latency_ms_per_call": 3.31,
+        "iv_coverage_overall": 0.788,
+        "iv_coverage_user_med": 0.795,
+        "iv_width": 22.62
+      },
+      {
+        "model": "chronos_bolt_tiny_ctx56_log",
+        "n_rows": 1656,
+        "n_participants": 35,
+        "eq_user_mae": 7.565,
+        "pooled_mae": 7.357,
+        "bias": -1.229,
+        "diff_vs_med7": -0.241,
+        "ci_vs_med7": [
+          -0.66,
+          0.135
+        ],
+        "win_pct_vs_med7": 62.9,
+        "diff_vs_ewma7": 0.07,
+        "ci_vs_ewma7": [
+          -0.17,
+          0.317
+        ],
+        "win_pct_vs_ewma7": 42.9,
+        "eq_user_crps": 5.85,
+        "pooled_crps": 5.712,
+        "winkler_80": 33.504,
+        "latency_ms_per_call": 2.35,
+        "iv_coverage_overall": 0.766,
+        "iv_coverage_user_med": 0.773,
+        "iv_width": 22.3
       },
       {
         "model": "ridge_hist_behav",
@@ -277,7 +440,10 @@
           0.679
         ],
         "win_pct_vs_ewma7": 54.3,
-        "latency_ms_per_call": 0.04,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.06,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -301,6 +467,9 @@
           0.544
         ],
         "win_pct_vs_ewma7": 42.9,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -325,6 +494,9 @@
           0.569
         ],
         "win_pct_vs_ewma7": 28.6,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -349,6 +521,9 @@
           2.248
         ],
         "win_pct_vs_ewma7": 8.6,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -375,7 +550,10 @@
           -0.346
         ],
         "win_pct_vs_ewma7": 98.3,
-        "latency_ms_per_call": 0.05,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.21,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -399,7 +577,10 @@
           -0.342
         ],
         "win_pct_vs_ewma7": 95.0,
-        "latency_ms_per_call": 0.03,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.09,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -423,6 +604,9 @@
           -0.335
         ],
         "win_pct_vs_ewma7": 95.0,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -447,7 +631,10 @@
           -0.331
         ],
         "win_pct_vs_ewma7": 96.7,
-        "latency_ms_per_call": 0.02,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.06,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -471,7 +658,10 @@
           -0.33
         ],
         "win_pct_vs_ewma7": 96.7,
-        "latency_ms_per_call": 0.01,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.02,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -495,7 +685,10 @@
           -0.328
         ],
         "win_pct_vs_ewma7": 96.7,
-        "latency_ms_per_call": 0.15,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.58,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -519,7 +712,10 @@
           -0.304
         ],
         "win_pct_vs_ewma7": 96.7,
-        "latency_ms_per_call": 0.74,
+        "eq_user_crps": 0.754,
+        "pooled_crps": 0.78,
+        "winkler_80": 4.44,
+        "latency_ms_per_call": 9.85,
         "iv_coverage_overall": 0.767,
         "iv_coverage_user_med": 0.771,
         "iv_width": 3.17
@@ -543,10 +739,121 @@
           -0.301
         ],
         "win_pct_vs_ewma7": 98.3,
-        "latency_ms_per_call": 0.54,
+        "eq_user_crps": 0.756,
+        "pooled_crps": 0.783,
+        "winkler_80": 4.471,
+        "latency_ms_per_call": 8.59,
         "iv_coverage_overall": 0.771,
         "iv_coverage_user_med": 0.777,
         "iv_width": 3.2
+      },
+      {
+        "model": "chronos_bolt_mini_ctx112_nan",
+        "n_rows": 3157,
+        "n_participants": 60,
+        "eq_user_mae": 1.002,
+        "pooled_mae": 1.048,
+        "bias": -0.078,
+        "diff_vs_med7": -0.564,
+        "ci_vs_med7": [
+          -0.648,
+          -0.487
+        ],
+        "win_pct_vs_med7": 98.3,
+        "diff_vs_ewma7": -0.331,
+        "ci_vs_ewma7": [
+          -0.393,
+          -0.273
+        ],
+        "win_pct_vs_ewma7": 93.3,
+        "eq_user_crps": 0.783,
+        "pooled_crps": 0.813,
+        "winkler_80": 4.712,
+        "latency_ms_per_call": 3.94,
+        "iv_coverage_overall": 0.826,
+        "iv_coverage_user_med": 0.827,
+        "iv_width": 3.76
+      },
+      {
+        "model": "chronos_bolt_mini_ctx56_nan",
+        "n_rows": 3157,
+        "n_participants": 60,
+        "eq_user_mae": 1.006,
+        "pooled_mae": 1.052,
+        "bias": -0.082,
+        "diff_vs_med7": -0.56,
+        "ci_vs_med7": [
+          -0.646,
+          -0.48
+        ],
+        "win_pct_vs_med7": 100.0,
+        "diff_vs_ewma7": -0.327,
+        "ci_vs_ewma7": [
+          -0.391,
+          -0.267
+        ],
+        "win_pct_vs_ewma7": 93.3,
+        "eq_user_crps": 0.787,
+        "pooled_crps": 0.817,
+        "winkler_80": 4.74,
+        "latency_ms_per_call": 2.38,
+        "iv_coverage_overall": 0.819,
+        "iv_coverage_user_med": 0.818,
+        "iv_width": 3.73
+      },
+      {
+        "model": "chronos_bolt_tiny_ctx56_nan",
+        "n_rows": 3157,
+        "n_participants": 60,
+        "eq_user_mae": 1.016,
+        "pooled_mae": 1.067,
+        "bias": -0.071,
+        "diff_vs_med7": -0.55,
+        "ci_vs_med7": [
+          -0.629,
+          -0.475
+        ],
+        "win_pct_vs_med7": 100.0,
+        "diff_vs_ewma7": -0.317,
+        "ci_vs_ewma7": [
+          -0.375,
+          -0.262
+        ],
+        "win_pct_vs_ewma7": 95.0,
+        "eq_user_crps": 0.793,
+        "pooled_crps": 0.827,
+        "winkler_80": 4.776,
+        "latency_ms_per_call": 2.12,
+        "iv_coverage_overall": 0.813,
+        "iv_coverage_user_med": 0.81,
+        "iv_width": 3.71
+      },
+      {
+        "model": "chronos_bolt_tiny_ctx112_nan",
+        "n_rows": 3157,
+        "n_participants": 60,
+        "eq_user_mae": 1.019,
+        "pooled_mae": 1.069,
+        "bias": -0.052,
+        "diff_vs_med7": -0.547,
+        "ci_vs_med7": [
+          -0.625,
+          -0.473
+        ],
+        "win_pct_vs_med7": 100.0,
+        "diff_vs_ewma7": -0.314,
+        "ci_vs_ewma7": [
+          -0.372,
+          -0.26
+        ],
+        "win_pct_vs_ewma7": 95.0,
+        "eq_user_crps": 0.794,
+        "pooled_crps": 0.826,
+        "winkler_80": 4.763,
+        "latency_ms_per_call": 1.84,
+        "iv_coverage_overall": 0.825,
+        "iv_coverage_user_med": 0.819,
+        "iv_width": 3.77
       },
       {
         "model": "baseline_ewma7",
@@ -567,6 +874,9 @@
           0.0
         ],
         "win_pct_vs_ewma7": 0.0,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -591,6 +901,9 @@
           0.264
         ],
         "win_pct_vs_ewma7": 0.0,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -615,6 +928,9 @@
           0.277
         ],
         "win_pct_vs_ewma7": 0.0,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -639,6 +955,9 @@
           0.892
         ],
         "win_pct_vs_ewma7": 1.7,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -665,7 +984,10 @@
           -0.047
         ],
         "win_pct_vs_ewma7": 62.9,
-        "latency_ms_per_call": 0.22,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.74,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -689,7 +1011,10 @@
           -0.006
         ],
         "win_pct_vs_ewma7": 74.3,
-        "latency_ms_per_call": 0.04,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.13,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -713,10 +1038,40 @@
           -0.037
         ],
         "win_pct_vs_ewma7": 68.6,
-        "latency_ms_per_call": 0.58,
+        "eq_user_crps": 2.765,
+        "pooled_crps": 2.811,
+        "winkler_80": 16.664,
+        "latency_ms_per_call": 10.34,
         "iv_coverage_overall": 0.769,
         "iv_coverage_user_med": 0.769,
         "iv_width": 10.8
+      },
+      {
+        "model": "chronos_bolt_mini_ctx112_nan",
+        "n_rows": 1638,
+        "n_participants": 35,
+        "eq_user_mae": 3.505,
+        "pooled_mae": 3.574,
+        "bias": -0.544,
+        "diff_vs_med7": -0.242,
+        "ci_vs_med7": [
+          -0.394,
+          -0.105
+        ],
+        "win_pct_vs_med7": 74.3,
+        "diff_vs_ewma7": -0.132,
+        "ci_vs_ewma7": [
+          -0.234,
+          -0.03
+        ],
+        "win_pct_vs_ewma7": 60.0,
+        "eq_user_crps": 2.768,
+        "pooled_crps": 2.81,
+        "winkler_80": 16.652,
+        "latency_ms_per_call": 7.99,
+        "iv_coverage_overall": 0.769,
+        "iv_coverage_user_med": 0.762,
+        "iv_width": 10.92
       },
       {
         "model": "timestral_5m_ctx56_nan",
@@ -737,7 +1092,10 @@
           -0.031
         ],
         "win_pct_vs_ewma7": 68.6,
-        "latency_ms_per_call": 0.39,
+        "eq_user_crps": 2.768,
+        "pooled_crps": 2.815,
+        "winkler_80": 16.725,
+        "latency_ms_per_call": 10.47,
         "iv_coverage_overall": 0.774,
         "iv_coverage_user_med": 0.773,
         "iv_width": 10.83
@@ -761,10 +1119,94 @@
           -0.037
         ],
         "win_pct_vs_ewma7": 62.9,
-        "latency_ms_per_call": 0.02,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.06,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
+      },
+      {
+        "model": "chronos_bolt_mini_ctx56_nan",
+        "n_rows": 1638,
+        "n_participants": 35,
+        "eq_user_mae": 3.513,
+        "pooled_mae": 3.577,
+        "bias": -0.566,
+        "diff_vs_med7": -0.234,
+        "ci_vs_med7": [
+          -0.385,
+          -0.097
+        ],
+        "win_pct_vs_med7": 74.3,
+        "diff_vs_ewma7": -0.124,
+        "ci_vs_ewma7": [
+          -0.228,
+          -0.02
+        ],
+        "win_pct_vs_ewma7": 60.0,
+        "eq_user_crps": 2.771,
+        "pooled_crps": 2.809,
+        "winkler_80": 16.597,
+        "latency_ms_per_call": 4.16,
+        "iv_coverage_overall": 0.772,
+        "iv_coverage_user_med": 0.765,
+        "iv_width": 10.96
+      },
+      {
+        "model": "chronos_bolt_tiny_ctx112_nan",
+        "n_rows": 1638,
+        "n_participants": 35,
+        "eq_user_mae": 3.532,
+        "pooled_mae": 3.598,
+        "bias": -0.476,
+        "diff_vs_med7": -0.215,
+        "ci_vs_med7": [
+          -0.372,
+          -0.071
+        ],
+        "win_pct_vs_med7": 71.4,
+        "diff_vs_ewma7": -0.105,
+        "ci_vs_ewma7": [
+          -0.205,
+          -0.005
+        ],
+        "win_pct_vs_ewma7": 62.9,
+        "eq_user_crps": 2.784,
+        "pooled_crps": 2.824,
+        "winkler_80": 16.702,
+        "latency_ms_per_call": 6.22,
+        "iv_coverage_overall": 0.752,
+        "iv_coverage_user_med": 0.742,
+        "iv_width": 10.76
+      },
+      {
+        "model": "chronos_bolt_tiny_ctx56_nan",
+        "n_rows": 1638,
+        "n_participants": 35,
+        "eq_user_mae": 3.536,
+        "pooled_mae": 3.598,
+        "bias": -0.487,
+        "diff_vs_med7": -0.21,
+        "ci_vs_med7": [
+          -0.368,
+          -0.067
+        ],
+        "win_pct_vs_med7": 71.4,
+        "diff_vs_ewma7": -0.1,
+        "ci_vs_ewma7": [
+          -0.202,
+          0.001
+        ],
+        "win_pct_vs_ewma7": 65.7,
+        "eq_user_crps": 2.787,
+        "pooled_crps": 2.823,
+        "winkler_80": 16.626,
+        "latency_ms_per_call": 2.86,
+        "iv_coverage_overall": 0.756,
+        "iv_coverage_user_med": 0.742,
+        "iv_width": 10.77
       },
       {
         "model": "ridge_hist",
@@ -785,7 +1227,10 @@
           0.013
         ],
         "win_pct_vs_ewma7": 54.3,
-        "latency_ms_per_call": 0.01,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.04,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -809,7 +1254,10 @@
           0.147
         ],
         "win_pct_vs_ewma7": 51.4,
-        "latency_ms_per_call": 0.02,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
+        "latency_ms_per_call": 0.1,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
@@ -833,6 +1281,9 @@
           0.0
         ],
         "win_pct_vs_ewma7": 0.0,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -857,6 +1308,9 @@
           0.094
         ],
         "win_pct_vs_ewma7": 34.3,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -881,6 +1335,9 @@
           0.24
         ],
         "win_pct_vs_ewma7": 42.9,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -905,6 +1362,9 @@
           0.336
         ],
         "win_pct_vs_ewma7": 28.6,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
@@ -929,12 +1389,125 @@
           0.791
         ],
         "win_pct_vs_ewma7": 11.4,
+        "eq_user_crps": null,
+        "pooled_crps": null,
+        "winkler_80": null,
         "latency_ms_per_call": null,
         "iv_coverage_overall": null,
         "iv_coverage_user_med": null,
         "iv_width": null
       }
     ]
+  },
+  "head_to_head": {
+    "rmssd": {
+      "timestral_5m_ctx56_nan_vs_chronos_bolt_tiny_ctx56_nan": {
+        "candidate": "timestral_5m_ctx56_nan",
+        "reference": "chronos_bolt_tiny_ctx56_nan",
+        "mae_diff": -0.202,
+        "mae_ci": [
+          -0.386,
+          -0.042
+        ],
+        "mae_win_pct": 68.6,
+        "crps_diff": -0.107,
+        "crps_ci": [
+          -0.219,
+          -0.008
+        ],
+        "crps_win_pct": 62.9,
+        "n_participants": 35
+      },
+      "timestral_5m_ctx56_nan_vs_chronos_bolt_mini_ctx56_nan": {
+        "candidate": "timestral_5m_ctx56_nan",
+        "reference": "chronos_bolt_mini_ctx56_nan",
+        "mae_diff": -0.181,
+        "mae_ci": [
+          -0.328,
+          -0.037
+        ],
+        "mae_win_pct": 71.4,
+        "crps_diff": -0.082,
+        "crps_ci": [
+          -0.181,
+          0.016
+        ],
+        "crps_win_pct": 62.9,
+        "n_participants": 35
+      }
+    },
+    "resting_hr": {
+      "timestral_5m_ctx112_nan_vs_chronos_bolt_tiny_ctx56_nan": {
+        "candidate": "timestral_5m_ctx112_nan",
+        "reference": "chronos_bolt_tiny_ctx56_nan",
+        "mae_diff": -0.046,
+        "mae_ci": [
+          -0.064,
+          -0.028
+        ],
+        "mae_win_pct": 76.7,
+        "crps_diff": -0.039,
+        "crps_ci": [
+          -0.051,
+          -0.027
+        ],
+        "crps_win_pct": 81.7,
+        "n_participants": 60
+      },
+      "timestral_5m_ctx112_nan_vs_chronos_bolt_mini_ctx112_nan": {
+        "candidate": "timestral_5m_ctx112_nan",
+        "reference": "chronos_bolt_mini_ctx112_nan",
+        "mae_diff": -0.032,
+        "mae_ci": [
+          -0.048,
+          -0.014
+        ],
+        "mae_win_pct": 70.0,
+        "crps_diff": -0.029,
+        "crps_ci": [
+          -0.039,
+          -0.019
+        ],
+        "crps_win_pct": 83.3,
+        "n_participants": 60
+      }
+    },
+    "nremhr": {
+      "timestral_5m_ctx112_nan_vs_chronos_bolt_tiny_ctx112_nan": {
+        "candidate": "timestral_5m_ctx112_nan",
+        "reference": "chronos_bolt_tiny_ctx112_nan",
+        "mae_diff": -0.028,
+        "mae_ci": [
+          -0.083,
+          0.024
+        ],
+        "mae_win_pct": 45.7,
+        "crps_diff": -0.019,
+        "crps_ci": [
+          -0.058,
+          0.018
+        ],
+        "crps_win_pct": 54.3,
+        "n_participants": 35
+      },
+      "timestral_5m_ctx112_nan_vs_chronos_bolt_mini_ctx112_nan": {
+        "candidate": "timestral_5m_ctx112_nan",
+        "reference": "chronos_bolt_mini_ctx112_nan",
+        "mae_diff": -0.001,
+        "mae_ci": [
+          -0.055,
+          0.05
+        ],
+        "mae_win_pct": 37.1,
+        "crps_diff": -0.003,
+        "crps_ci": [
+          -0.041,
+          0.033
+        ],
+        "crps_win_pct": 45.7,
+        "n_participants": 35
+      }
+    }
   },
   "ema_within_person_spearman": {
     "rmssd": {
