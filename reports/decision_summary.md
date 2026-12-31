@@ -75,4 +75,13 @@ Cohort audit verified **966/966** lightweight CSV files with 0 missing and 0 has
 * Track A report and JSON: `reports/track_a_report.md` and `reports/track_a_results.json`
 * Track B report and JSON: `reports/track_b_report.md` and `reports/track_b_results.json`
 * Frozen config and holdout JSON: `reports/frozen_config.json` and `reports/holdout_results.json`
-* Automated tests: `pytest -v` (9 passed: midnight crossings, overlap detection, repeated ID grouping, missing day age, HRV gap non bridging, Track A and Track B strict post cutoff leakage invariance)
+* Automated tests: `pytest -v` (15 passed: midnight crossings, overlap detection, repeated ID grouping, missing day age, HRV gap non bridging, Track A/B/C strict leakage invariance, pilot store gating, and LifeSnaps calendar reindexing)
+
+## 7. Track C Update: Multi User Longitudinal Backtest (`LifeSnaps`, Fitbit Sense)
+
+Zenodo `10.5281/zenodo.7229547` (CC BY 4.0, `daily_fitbit_sema_df_unprocessed.csv`, 71 total participants, 7,973 reindexed daily rows). Full tables are in [track_c_lifesnaps_report.md](track_c_lifesnaps_report.md).
+
+* **Overnight `rmssd` (1,656 scored days across 35 participants)**: zero shot `timestral_5m_ctx56_nan` achieved the **lowest equal user MAE (7.251 ms)**, beating `baseline_med7` by **-0.554 ms** (95% CI `[-0.922, -0.251]`, **80.0% participant win rate**), beating `baseline_ewma7` by **-0.243 ms** (95% CI `[-0.432, -0.067]`), and beating pooled `GroupKFold` Huber, XGBoost, and Ridge models. Native 80% interval coverage was **0.769** overall (user median **0.787**) at **0.26 ms per batched CPU call**.
+* **Daily `resting_hr` (3,157 scored days across 60 participants)**: Fitbit `resting_hr` is heavily smoothed internally, so `baseline_last` (0.942 bpm) crushed `med7` (1.567 bpm) and `ewma7` (1.334 bpm). `huber_hist_behav_resid_med7` led at **0.925 bpm** (100% win rate vs `med7`), while zero shot `timestral_5m_ctx112_nan` scored **0.971 bpm** (100% win rate vs `med7`, coverage **0.767**).
+* **Overnight `nremhr` (1,638 scored days across 35 participants)**: pooled `xgb_hist_behav_resid_med7` led at **3.462 bpm** (`-0.284` vs `med7`, `-0.175` vs `ewma7`), closely followed by `huber_hist_behav_resid_med7` (**3.480 bpm**) and zero shot `timestral_5m_ctx112_nan` (**3.504 bpm**, coverage **0.769**).
+* **Subjective EMA correlations**: same day within person deviations in Fitbit `rmssd`, `resting_hr`, and `nremhr` showed near zero Spearman correlations with binary daily mood reports (`RESTED/RELAXED` rho `+0.012` for `rmssd`, `-0.044` for `nremhr`), reinforcing the need for a dedicated 1 to 5 morning readiness rating in any personal pilot.

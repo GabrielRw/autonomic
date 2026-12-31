@@ -85,9 +85,11 @@ def participant_bootstrap_diff(
     Resamples whole participants with replacement to respect repeated-night dependence.
     Negative diff means candidate is better.
     """
-    g = df_eval[[participant_col, y_col, cand_col, ref_col]].copy()
-    g["abs_c"] = (g[y_col] - g[cand_col]).abs()
-    g["abs_r"] = (g[y_col] - g[ref_col]).abs()
+    g = df_eval[[participant_col, y_col]].copy()
+    g["abs_c"] = (df_eval[y_col].to_numpy(dtype=float) - df_eval[cand_col].to_numpy(dtype=float))
+    g["abs_r"] = (df_eval[y_col].to_numpy(dtype=float) - df_eval[ref_col].to_numpy(dtype=float))
+    g["abs_c"] = np.abs(g["abs_c"])
+    g["abs_r"] = np.abs(g["abs_r"])
     per_p = g.groupby(participant_col, sort=True)[["abs_c", "abs_r"]].mean()
     diff_p = (per_p["abs_c"] - per_p["abs_r"]).to_numpy(dtype=float)
     k = len(diff_p)
