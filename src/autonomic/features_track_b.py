@@ -263,7 +263,9 @@ def build_track_b_features_table(
                 p_rm_day = float(wdf_valid["rmssd"].median()) if len(wdf_valid) else np.nan
                 if len(w_l4) >= 4:
                     t_hrs = (w_l4["win_start"] - w_l4["win_start"].min()).dt.total_seconds().to_numpy() / 3600.0
-                    p_hr_slope = float(np.polyfit(t_hrs, w_l4["hr_median"].to_numpy(), 1)[0]) if np.std(t_hrs) > 0 else 0.0
+                    p_hr_slope = (
+                        float(np.polyfit(t_hrs, w_l4["hr_median"].to_numpy(), 1)[0]) if np.std(t_hrs) > 0 else 0.0
+                    )
                     p_rm_slope = float(np.polyfit(t_hrs, w_l4["rmssd"].to_numpy(), 1)[0]) if np.std(t_hrs) > 0 else 0.0
                 else:
                     p_hr_slope = np.nan
@@ -388,11 +390,7 @@ def run_grouped_cv_model(
                 for alpha in alpha_grid:
                     inner_errs = []
                     for itr, iva in inner.split(X_tr, fit_y, g_tr):
-                        est = (
-                            Ridge(alpha=alpha)
-                            if model_kind == "ridge"
-                            else HuberRegressor(alpha=alpha, max_iter=500)
-                        )
+                        est = Ridge(alpha=alpha) if model_kind == "ridge" else HuberRegressor(alpha=alpha, max_iter=500)
                         pipe = Pipeline(
                             [
                                 ("imp", SimpleImputer(strategy="median")),
@@ -409,9 +407,7 @@ def run_grouped_cv_model(
                         best_alpha = alpha
 
             final_est = (
-                Ridge(alpha=best_alpha)
-                if model_kind == "ridge"
-                else HuberRegressor(alpha=best_alpha, max_iter=500)
+                Ridge(alpha=best_alpha) if model_kind == "ridge" else HuberRegressor(alpha=best_alpha, max_iter=500)
             )
             pipe = Pipeline(
                 [

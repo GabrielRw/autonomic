@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from autonomic.data_polar import WORKOUT_COLS, build_track_a_features, compute_baselines
-from autonomic.features_track_b import FEATURE_GROUPS, build_track_b_features_table, get_block_cols
+from autonomic.features_track_b import build_track_b_features_table, get_block_cols
 
 
 def test_track_a_no_future_leakage():
@@ -45,21 +45,22 @@ def test_track_a_no_future_leakage():
 
 def test_track_b_no_post_cutoff_leakage(tmp_path):
     """Perturbing meals, activities, beats, and sleep target AFTER 20:00 leaves all features identical."""
+
     def write_synthetic_recording(root, post_multiplier: float = 1.0):
         rec = root / "501001"
         rec.mkdir(parents=True, exist_ok=True)
         # Sleep file (2 nights: wake 2105-06-02 and 2105-06-03)
         (rec / "501001_sleep.csv").write_text(
-            "Date;Sleep_Start;Sleep_End;Duration_Minutes\n"
-            "2105-06-02;22:30;06:30;480\n"
-            "2105-06-03;23:00;07:00;480\n",
+            "Date;Sleep_Start;Sleep_End;Duration_Minutes\n2105-06-02;22:30;06:30;480\n2105-06-03;23:00;07:00;480\n",
             encoding="utf-8-sig",
         )
         # Meals: one before 20:00 on 2105-06-02, one AFTER 20:00 on 2105-06-02
         (rec / "501001_meals.csv").write_text(
             "Time;Meal;Calories;Protein;Carbs;Sugar;Fats\n"
             "2105-06-02 12:30:00;lunch;600;30;60;10;20\n"
-            f"2105-06-02 20:05:00;late_snack;{300 * post_multiplier};{10 * post_multiplier};{40 * post_multiplier};{20 * post_multiplier};{10 * post_multiplier}\n",
+            f"2105-06-02 20:05:00;late_snack;{300 * post_multiplier};"
+            f"{10 * post_multiplier};{40 * post_multiplier};"
+            f"{20 * post_multiplier};{10 * post_multiplier}\n",
             encoding="utf-8-sig",
         )
         # Activities: one ended before 20:00, one started before 20:00 but ended AFTER 20:00

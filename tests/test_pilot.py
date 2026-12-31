@@ -70,18 +70,15 @@ def test_cold_start_and_immutable_rating_gate(tmp_path):
 
 def test_wearable_parsers_normalize_aliases(tmp_path):
     csv_p = tmp_path / "export.csv"
-    csv_p.write_text(
-        "calendar_date,hrv_rmssd,rhr,bedtime\n"
-        "2026-04-01,55.2,51.0,23:10\n"
-        "2026-04-02,58.1,49.5,23:25\n"
-    )
+    csv_p.write_text("calendar_date,hrv_rmssd,rhr,bedtime\n2026-04-01,55.2,51.0,23:10\n2026-04-02,58.1,49.5,23:25\n")
     d1 = parse_generic_wearable_csv(csv_p)
     assert list(d1.columns) == ["date", "night_rmssd", "resting_hr", "sleep_start", "sleep_end", "workout_dur_min"]
     assert np.isclose(d1["night_rmssd"].iloc[1], 58.1)
 
     json_p = tmp_path / "garmin.json"
     json_p.write_text(
-        '{"daily": [{"calendarDate": "2026-04-01", "lastNightAvg": 61.0, "restingHeartRate": 48, "sleepStartTimestampLocal": "2026-03-31 23:05:00"}]}'
+        '{"daily": [{"calendarDate": "2026-04-01", "lastNightAvg": 61.0, '
+        '"restingHeartRate": 48, "sleepStartTimestampLocal": "2026-03-31 23:05:00"}]}'
     )
     d2 = parse_gadgetbridge_or_garmin_json(json_p)
     assert len(d2) == 1

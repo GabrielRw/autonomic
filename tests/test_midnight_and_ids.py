@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import pandas as pd
 import numpy as np
+import pandas as pd
 from sklearn.model_selection import GroupKFold
 
 from autonomic.data_but_cgm import (
@@ -17,9 +17,7 @@ def test_sleep_midnight_crossing(tmp_path):
     rec_dir.mkdir()
     sleep_csv = rec_dir / "999001_sleep.csv"
     sleep_csv.write_text(
-        "Date;Sleep_Start;Sleep_End;Duration_Minutes\n"
-        "2105-06-10;23:30;07:15;465\n"
-        "2105-06-11;00:45;08:00;435\n",
+        "Date;Sleep_Start;Sleep_End;Duration_Minutes\n2105-06-10;23:30;07:15;465\n2105-06-11;00:45;08:00;435\n",
         encoding="utf-8-sig",
     )
     df, issues = load_recording_sleep(rec_dir, "999001")
@@ -70,9 +68,18 @@ def test_detect_overlapping_and_duplicate_sleep():
 
 def test_repeated_participant_ids_grouped_together():
     rec_ids = [
-        "154001", "154002", "154003", "154004",
-        "155001", "155002", "155003",
-        "101001", "102001", "103001", "104001", "105001",
+        "154001",
+        "154002",
+        "154003",
+        "154004",
+        "155001",
+        "155002",
+        "155003",
+        "101001",
+        "102001",
+        "103001",
+        "104001",
+        "105001",
     ]
     participant_ids = np.array([r[:3] for r in rec_ids])
     gkf = GroupKFold(n_splits=5)

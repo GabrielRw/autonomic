@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 
 from autonomic.data_polar import (
-    build_track_a_features,
     compute_age_of_last_reading,
     compute_baselines,
 )

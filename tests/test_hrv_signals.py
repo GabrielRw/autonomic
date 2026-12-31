@@ -8,7 +8,9 @@ import pandas as pd
 from autonomic.hrv_signals import QUALITY_RULES, compute_windowed_hrv
 
 
-def _make_synthetic_beats(start: pd.Timestamp, rrs_ms: list[float], gap_after_idx: int | None = None, gap_ms: float = 0.0) -> pd.DataFrame:
+def _make_synthetic_beats(
+    start: pd.Timestamp, rrs_ms: list[float], gap_after_idx: int | None = None, gap_ms: float = 0.0
+) -> pd.DataFrame:
     rows = []
     t_ms = 0.0
     for i, rr in enumerate(rrs_ms):
@@ -31,7 +33,9 @@ def test_rmssd_exact_on_clean_synthetic_window():
     # Alternating 1000 and 1040 ms -> every successive difference is +/-40 ms -> RMSSD = 40.0
     rrs = [1000.0 if i % 2 == 0 else 1040.0 for i in range(120)]
     beats = _make_synthetic_beats(start, rrs)
-    res = compute_windowed_hrv(beats, start, start + pd.Timedelta(minutes=5), QUALITY_RULES["standard"], window_minutes=5)
+    res = compute_windowed_hrv(
+        beats, start, start + pd.Timedelta(minutes=5), QUALITY_RULES["standard"], window_minutes=5
+    )
     assert res["n_valid_windows"] == 1
     assert np.isclose(res["rmssd_median"], 40.0, atol=1e-6)
     assert np.isclose(res["hr_median"], 60.0, atol=2.5)
@@ -45,7 +49,9 @@ def test_rmssd_never_bridges_gap_or_window_boundary():
     # Inject a huge fake RR jump right across the gap boundary
     rrs_b[0] = 1000.0
     beats = _make_synthetic_beats(start, rrs_a + rrs_b, gap_after_idx=59, gap_ms=30000.0)
-    res = compute_windowed_hrv(beats, start, start + pd.Timedelta(minutes=5), QUALITY_RULES["standard"], window_minutes=5)
+    res = compute_windowed_hrv(
+        beats, start, start + pd.Timedelta(minutes=5), QUALITY_RULES["standard"], window_minutes=5
+    )
     assert res["n_valid_windows"] == 1
     # Must remain exact 20.0 ms (not inflated by the gap jump)
     assert np.isclose(res["rmssd_median"], 20.0, atol=1e-6)
@@ -54,6 +60,8 @@ def test_rmssd_never_bridges_gap_or_window_boundary():
     rrs_w2 = [1200.0 if i % 2 == 0 else 1210.0 for i in range(180)]
     # Build continuously across 10 minutes
     beats_10 = _make_synthetic_beats(start, rrs_w1 + rrs_w2)
-    res_10 = compute_windowed_hrv(beats_10, start, start + pd.Timedelta(minutes=10), QUALITY_RULES["standard"], window_minutes=5)
+    res_10 = compute_windowed_hrv(
+        beats_10, start, start + pd.Timedelta(minutes=10), QUALITY_RULES["standard"], window_minutes=5
+    )
     assert res_10["n_valid_windows"] == 2
     assert np.isclose(res_10["rmssd_median"], 10.0, atol=1e-6)

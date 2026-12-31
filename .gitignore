@@ -28,3 +28,8 @@ models/
 .DS_Store
 .vscode/
 .idea/
+
+# Build and packaging artifacts
+dist/
+build/
+*.egg-info/

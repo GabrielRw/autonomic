@@ -8,9 +8,7 @@ from typing import Iterable
 import numpy as np
 import pandas as pd
 
-EXPECTED_POLAR_SHA256 = (
-    "733d964c649f97b493aad43f40c4b8363052e366f929d99a4c926d1afdf300e9"
-)
+EXPECTED_POLAR_SHA256 = "733d964c649f97b493aad43f40c4b8363052e366f929d99a4c926d1afdf300e9"
 
 DEV_END_IDX = 634  # Exclusive: dev is iloc[0:634] (through 2024-09-25)
 VAL_START_IDX = 634
@@ -34,9 +32,7 @@ def load_polar_dataframe(path: Path) -> pd.DataFrame:
         raise ValueError("Duplicate dates found in polar.csv")
     expected_len = len(df.asfreq("D"))
     if expected_len != len(df):
-        raise ValueError(
-            f"polar.csv calendar has missing dates: {len(df)} rows vs {expected_len} daily dates"
-        )
+        raise ValueError(f"polar.csv calendar has missing dates: {len(df)} rows vs {expected_len} daily dates")
     return df
 
 
@@ -108,10 +104,7 @@ def build_track_a_features(
     feats["med28"] = h.rolling(28, min_periods=14).median()
     feats["ewma7"] = h.ewm(span=7, min_periods=4, adjust=True).mean()
     feats["std7"] = h.rolling(7, min_periods=4).std()
-    feats["iqr28"] = (
-        h.rolling(28, min_periods=14).quantile(0.75)
-        - h.rolling(28, min_periods=14).quantile(0.25)
-    )
+    feats["iqr28"] = h.rolling(28, min_periods=14).quantile(0.75) - h.rolling(28, min_periods=14).quantile(0.25)
     feats["std28"] = h.rolling(28, min_periods=14).std()
     feats["trend_7_28"] = feats["med7"] - feats["med28"]
     feats["trend_last_7"] = feats["last_obs"] - feats["med7"]
@@ -145,21 +138,25 @@ def build_track_a_features(
                 feats[f"{col}_sum7"] = roll_sum
                 feats[f"{col}_cnt7"] = roll_cnt
         # Lagged combined training indicator (at least one workout field observed and > 0)
-        cardio = df["duration_s_cardio"].astype(float).shift(training_lag) if "duration_s_cardio" in df.columns else pd.Series(np.nan, index=df.index)
-        non_cardio = df["duration_s_not_cardio"].astype(float).shift(training_lag) if "duration_s_not_cardio" in df.columns else pd.Series(np.nan, index=df.index)
+        cardio = (
+            df["duration_s_cardio"].astype(float).shift(training_lag)
+            if "duration_s_cardio" in df.columns
+            else pd.Series(np.nan, index=df.index)
+        )
+        non_cardio = (
+            df["duration_s_not_cardio"].astype(float).shift(training_lag)
+            if "duration_s_not_cardio" in df.columns
+            else pd.Series(np.nan, index=df.index)
+        )
         any_obs = cardio.notna() | non_cardio.notna()
         total_dur = cardio.fillna(0.0) + non_cardio.fillna(0.0)
         feats["total_workout_dur_lag"] = np.where(any_obs, total_dur, np.nan)
         feats["any_workout_lag_missing"] = (~any_obs).astype(float)
         feats["total_workout_dur_7d_sum"] = (
-            pd.Series(feats["total_workout_dur_lag"], index=df.index)
-            .rolling(7, min_periods=1)
-            .sum()
+            pd.Series(feats["total_workout_dur_lag"], index=df.index).rolling(7, min_periods=1).sum()
         )
         feats["total_workout_dur_7d_cnt"] = (
-            pd.Series(any_obs.astype(float), index=df.index)
-            .rolling(7, min_periods=1)
-            .sum()
+            pd.Series(any_obs.astype(float), index=df.index).rolling(7, min_periods=1).sum()
         )
 
     return feats
@@ -202,27 +199,27 @@ def audit_polar_dev(df: pd.DataFrame) -> dict:
             "mean_hr_vs_cardio_dur_r": round(float(pair_hr.corr().iloc[0, 1]), 4) if len(pair_hr) > 5 else None,
         }
 
-    rec_source_dev = (
-        dev["rec_source"].fillna("MISSING").value_counts().to_dict()
-        if "rec_source" in dev.columns
-        else {}
-    )
-    rec_source_val = (
-        val["rec_source"].fillna("MISSING").value_counts().to_dict()
-        if "rec_source" in val.columns
-        else {}
-    )
+    rec_source_dev = dev["rec_source"].fillna("MISSING").value_counts().to_dict() if "rec_source" in dev.columns else {}
+    rec_source_val = val["rec_source"].fillna("MISSING").value_counts().to_dict() if "rec_source" in val.columns else {}
 
-    artifact_dev = {
-        "nonmissing": int(dev["artifact"].notna().sum()),
-        "nonzero": int((dev["artifact"].fillna(0) > 0).sum()),
-        "max": float(dev["artifact"].max()) if dev["artifact"].notna().any() else None,
-    } if "artifact" in dev.columns else {}
-    artifact_val = {
-        "nonmissing": int(val["artifact"].notna().sum()),
-        "nonzero": int((val["artifact"].fillna(0) > 0).sum()),
-        "max": float(val["artifact"].max()) if val["artifact"].notna().any() else None,
-    } if "artifact" in val.columns else {}
+    artifact_dev = (
+        {
+            "nonmissing": int(dev["artifact"].notna().sum()),
+            "nonzero": int((dev["artifact"].fillna(0) > 0).sum()),
+            "max": float(dev["artifact"].max()) if dev["artifact"].notna().any() else None,
+        }
+        if "artifact" in dev.columns
+        else {}
+    )
+    artifact_val = (
+        {
+            "nonmissing": int(val["artifact"].notna().sum()),
+            "nonzero": int((val["artifact"].fillna(0) > 0).sum()),
+            "max": float(val["artifact"].max()) if val["artifact"].notna().any() else None,
+        }
+        if "artifact" in val.columns
+        else {}
+    )
 
     workout_missing_dev = {
         col: {
