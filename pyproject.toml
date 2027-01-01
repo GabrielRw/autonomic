@@ -40,6 +40,7 @@ ecg = [
 
 [project.scripts]
 autonomic-app = "autonomic.web:main"
+autonomic-checkin = "autonomic.cli_checkin:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

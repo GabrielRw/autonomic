@@ -47,7 +47,8 @@ def test_index_status_and_demo_endpoints(tmp_path: Path) -> None:
 
         code, demo = _http_json(f"{base}/api/demo")
         assert code == 200
-        assert len(demo["rows"]) == 60
+        assert len(demo["rows"]) == 90
+        assert len(demo["journal_entries"]) >= 20
         assert any(r["night_rmssd"] is None for r in demo["rows"])
     finally:
         server.shutdown()
@@ -158,9 +159,56 @@ def test_gap_repair_and_episode_review(tmp_path: Path) -> None:
 
         code, eps = _http_json(f"{base}/api/episodes", {"rows": rows})
         assert code == 200
-        assert eps["n_days"] == 60
+        assert eps["n_days"] == 90
         assert eps["flagged_days"] >= 4
         assert len(eps["episodes"]) >= 1
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_journal_and_whoop_endpoints(tmp_path: Path) -> None:
+    server, thread, base, state = _with_server(tmp_path)
+    try:
+        code, w = _http_json(f"{base}/api/whoop/status")
+        assert code == 200
+        assert w["configured"] is False
+
+        _, demo = _http_json(f"{base}/api/demo")
+        jcsv = "Cycle start time,Question text,Answered yes,Notes\n2026-11-10 23:00:00,Had alcohol?,true,test\n"
+        code, jp = _http_json(f"{base}/api/parse", {"filename": "journal_entries.csv", "content": jcsv})
+        assert code == 200
+        assert jp["kind"] == "journal"
+        assert jp["imported_count"] == 1
+
+        code, tg = _http_json(
+            f"{base}/api/journal/tag",
+            {"date": "2026-11-11", "tag": "sauna", "value": 1, "notes": "evening"},
+        )
+        assert code == 200
+        assert tg["entry"]["tag"] == "sauna"
+
+        code, assoc = _http_json(
+            f"{base}/api/journal/associations",
+            {"rows": demo["rows"], "journal_entries": demo["journal_entries"], "min_samples": 5},
+        )
+        assert code == 200
+        assert assoc["engine"] == "ewma7_surprise_fallback"
+        assert any(r["tag"] == "alcohol" for r in assoc["associations"])
+
+        code, sim = _http_json(
+            f"{base}/api/journal/similar",
+            {"rows": demo["rows"], "journal_entries": demo["journal_entries"]},
+        )
+        assert code == 200
+        assert sim["engine"] == "normalized_curve_cosine"
+        assert len(sim["matches"]) >= 1
+
+        code, purged = _http_json(f"{base}/api/purge", {})
+        assert code == 200
+        assert purged["journal_entries_count"] == 0
+        assert not (state.pilot_dir / "journal.db").exists()
     finally:
         server.shutdown()
         server.server_close()

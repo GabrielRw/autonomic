@@ -487,6 +487,77 @@
     }
     .meta-list li:last-child { border-bottom: none; }
 
+    .tag-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+    .tag-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink-secondary);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tag-chip:hover {
+      background: var(--blue-soft);
+      border-color: var(--blue-border);
+      color: #1E40AF;
+    }
+    .tag-chip.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #FFFFFF;
+    }
+    .verdict-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .verdict-neg { background: var(--rose-soft); color: var(--rose-ink); border: 1px solid var(--rose-border); }
+    .verdict-pos { background: var(--teal-soft); color: #115E59; border: 1px solid var(--teal-border); }
+    .verdict-neu { background: var(--bg); color: var(--ink-secondary); border: 1px solid var(--border); }
+    .match-card {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-top: 8px;
+    }
+    .match-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .sim-badge {
+      background: var(--blue-soft);
+      color: #1E40AF;
+      border: 1px solid var(--blue-border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .journal-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 14px;
+      align-items: start;
+      margin-top: 14px;
+    }
+    @media (max-width: 900px) {
+      .journal-grid { grid-template-columns: 1fr; }
+    }
+
     footer {
       margin-top: 24px;
       padding-top: 14px;
@@ -510,14 +581,14 @@
       <div class="top-actions">
         <span id="engineBadge" class="badge"><span class="dot"></span>Checking engine</span>
         <span class="badge local"><span class="dot"></span>Local only</span>
-        <button id="demoBtn" class="primary" type="button">Load 60 Day Demo</button>
+        <button id="demoBtn" class="primary" type="button">Load 90 Day Demo</button>
         <label class="file-btn" for="fileInput">Upload CSV or JSON</label>
         <input id="fileInput" type="file" accept=".csv,.json">
       </div>
     </header>
 
     <div class="dataset-strip">
-      <div id="datasetSummary">No dataset loaded yet. Click <strong>Load 60 Day Demo</strong> or upload a wearable export.</div>
+      <div id="datasetSummary">No dataset loaded yet. Click <strong>Load 90 Day Demo</strong> or upload a Garmin or Whoop export.</div>
       <div id="pilotSummary">Pilot log: 0 forecasts, 0 ratings</div>
     </div>
 
@@ -527,6 +598,7 @@
       <button class="tab-btn active" type="button" data-tab="checkin">Blind Morning Check In</button>
       <button class="tab-btn" type="button" data-tab="repair">History Repair</button>
       <button class="tab-btn" type="button" data-tab="episodes">Episode Review</button>
+      <button class="tab-btn" type="button" data-tab="journal">Honest Journal</button>
     </nav>
 
     <!-- TAB 1: BLIND MORNING CHECK IN -->
@@ -656,6 +728,91 @@
       </div>
     </section>
 
+    <!-- TAB 4: HONEST JOURNAL -->
+    <section id="tab-journal" class="panel">
+      <div class="card">
+        <div class="control-row" style="margin-bottom:6px">
+          <div>
+            <h2>Honest Journal: Garmin & Whoop Imports</h2>
+            <p class="sub" style="margin-bottom:0">Trend adjusted forecast surprise associations with 95% bootstrap intervals and past episode matching.</p>
+          </div>
+          <div class="control-group">
+            <span id="whoopBadge" class="badge"><span class="dot"></span>Whoop CSV Ready</span>
+            <label class="file-btn" for="journalFileInput">Upload Whoop Journal CSV</label>
+            <input id="journalFileInput" type="file" accept=".csv">
+            <button id="refreshJournalBtn" class="primary" type="button">Recompute Insights</button>
+          </div>
+        </div>
+        <div id="whoopNote" class="banner info"></div>
+
+        <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:12px">
+          <div style="font-size:12px;font-weight:700;color:var(--ink)">Quick 1 Tap Daily Tag</div>
+          <div class="tag-chips" id="presetTags">
+            <button class="tag-chip" type="button" data-tag="alcohol">alcohol</button>
+            <button class="tag-chip" type="button" data-tag="late_meal">late meal</button>
+            <button class="tag-chip" type="button" data-tag="magnesium">magnesium</button>
+            <button class="tag-chip" type="button" data-tag="sick">sick</button>
+            <button class="tag-chip" type="button" data-tag="travel">travel</button>
+            <button class="tag-chip" type="button" data-tag="hard_training">hard training</button>
+            <button class="tag-chip" type="button" data-tag="sauna">sauna</button>
+          </div>
+          <div class="control-group">
+            <input id="tagDateInput" type="date" style="border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px;font-size:12.5px">
+            <input id="customTagInput" type="text" placeholder="Or type custom tag" style="width:180px">
+            <input id="tagNoteInput" type="text" placeholder="Optional note" style="width:220px">
+            <button id="saveTagBtn" class="primary" type="button">Log Tag</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="journal-grid">
+        <div class="card">
+          <div class="control-row" style="margin-bottom:4px">
+            <div>
+              <h2>Personal Impact Board (HRV Surprise)</h2>
+              <p class="sub" style="margin-bottom:6px">Actual HRV minus expected trend forecast (ms) with 95% bootstrap CI. Zero line means no clear effect.</p>
+            </div>
+            <span id="assocEngineBadge" class="badge">Ready</span>
+          </div>
+          <div class="chart-wrap">
+            <svg id="assocChart" viewBox="0 0 560 280" aria-label="Journal association forest plot"></svg>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Tag</th>
+                <th>n</th>
+                <th>Surprise (ms)</th>
+                <th>RHR</th>
+                <th>Verdict</th>
+              </tr>
+            </thead>
+            <tbody id="assocTableBody">
+              <tr><td colspan="5" style="color:var(--ink-muted)">Load data to evaluate personal journal associations.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="control-row" style="margin-bottom:4px">
+            <div>
+              <h2>Similar Past Episodes</h2>
+              <p class="sub" style="margin-bottom:6px">Cosine similarity over causal 14 day HRV and RHR curves via timestral-ops embeddings.</p>
+            </div>
+            <span id="simEngineBadge" class="badge">Ready</span>
+          </div>
+          <div class="control-row" style="margin-bottom:8px">
+            <select id="episodeSelect" style="flex:1"></select>
+            <button id="applySuggestedBtn" class="primary" type="button" disabled>Apply Suggested Tag</button>
+          </div>
+          <div id="suggestedTagBanner" class="banner info"></div>
+          <div id="similarMatchesList">
+            <p style="font-size:12.5px;color:var(--ink-muted)">Load data to retrieve closest historical recovery episodes.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <footer>
       <span>Wellness research tool only: excludes medical diagnosis, arrhythmia alerts, and clinical advice.</span>
       <span>Autonomic Studio (Apache 2.0)</span>
@@ -668,6 +825,10 @@
     const state = {
       datasetName: "",
       rows: [],
+      journalEntries: [],
+      selectedTag: "",
+      assocResp: null,
+      similarResp: null,
       forecastResp: null,
       revealedForecast: null,
       selectedRating: null,
@@ -722,7 +883,7 @@
         badge.className = "badge";
         badge.innerHTML = '<span class="dot"></span>Statistical Fallback';
       }
-      $("pilotSummary").textContent = `Pilot log: ${s.pilot_forecasts_count} forecasts, ${s.pilot_ratings_count} ratings`;
+      $("pilotSummary").textContent = `Pilot log: ${s.pilot_forecasts_count} forecasts, ${s.pilot_ratings_count} ratings, ${s.journal_entries_count || 0} saved tags`;
     }
 
     function updateDatasetStrip() {
@@ -745,16 +906,45 @@
       }
     }
 
+    async function refreshWhoopStatus() {
+      try {
+        const w = await api("/api/whoop/status");
+        const badge = $("whoopBadge");
+        const note = $("whoopNote");
+        if (w.configured) {
+          badge.className = "badge live";
+          badge.innerHTML = '<span class="dot"></span>Whoop OAuth2 Ready';
+          note.className = "banner info show";
+          note.innerHTML = `Whoop OAuth2 configured. <a href="${w.auth_url}" target="_blank" rel="noopener">Connect Whoop account</a> or upload CSV exports directly.`;
+        } else {
+          badge.className = "badge";
+          badge.innerHTML = '<span class="dot"></span>Whoop CSV Mode';
+          note.className = "banner info show";
+          note.textContent = w.message;
+        }
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
     async function loadDemo() {
       showError("");
       try {
         const data = await api("/api/demo");
         state.datasetName = data.name;
         state.rows = data.rows;
+        state.journalEntries = data.journal_entries || [];
         state.forecastResp = null;
         state.revealedForecast = null;
+        if (state.rows.length) $("tagDateInput").value = state.rows[state.rows.length - 1].date;
         updateDatasetStrip();
-        await Promise.all([generateForecast(), runRepair(null), runEpisodes()]);
+        await Promise.all([
+          generateForecast(),
+          runRepair(null),
+          runEpisodes(),
+          runAssociations(),
+          runSimilar(null),
+        ]);
       } catch (err) {
         showError(err.message);
       }
@@ -770,16 +960,174 @@
           method: "POST",
           body: JSON.stringify({ filename: file.name, content }),
         });
-        state.datasetName = data.name;
-        state.rows = data.rows;
-        state.forecastResp = null;
-        state.revealedForecast = null;
-        updateDatasetStrip();
-        await Promise.all([generateForecast(), runRepair(null), runEpisodes()]);
+        if (data.kind === "journal") {
+          state.journalEntries = data.journal_entries || [];
+          await Promise.all([runAssociations(), runSimilar(null), refreshStatus()]);
+        } else {
+          state.datasetName = data.name;
+          state.rows = data.rows;
+          state.forecastResp = null;
+          state.revealedForecast = null;
+          if (state.rows.length) $("tagDateInput").value = state.rows[state.rows.length - 1].date;
+          updateDatasetStrip();
+          await Promise.all([generateForecast(), runRepair(null), runEpisodes(), runAssociations(), runSimilar(null)]);
+        }
       } catch (err) {
         showError(err.message);
       }
       evt.target.value = "";
+    }
+
+    async function saveJournalTag(overrideDate, overrideTag) {
+      const d = overrideDate || $("tagDateInput").value;
+      const t = overrideTag || $("customTagInput").value.trim() || state.selectedTag;
+      const notes = $("tagNoteInput").value.trim();
+      if (!d || !t) { showError("Select a date and a tag first."); return; }
+      showError("");
+      try {
+        const res = await api("/api/journal/tag", {
+          method: "POST",
+          body: JSON.stringify({ date: d, tag: t, value: 1, notes }),
+        });
+        state.journalEntries = res.journal_entries || state.journalEntries;
+        $("customTagInput").value = "";
+        $("tagNoteInput").value = "";
+        await Promise.all([runAssociations(), runSimilar(d), refreshStatus()]);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function runAssociations() {
+      if (!state.rows.length) return;
+      try {
+        const data = await api("/api/journal/associations", {
+          method: "POST",
+          body: JSON.stringify({ rows: state.rows, journal_entries: state.journalEntries, min_samples: 5 }),
+        });
+        state.assocResp = data;
+        renderAssociations(data);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    function renderAssociations(data) {
+      const eb = $("assocEngineBadge");
+      eb.className = data.engine === "timestral_5m_surprise" ? "badge live" : "badge";
+      eb.textContent = `${data.engine.replace(/_/g, " ")} (${data.latency_ms} ms)`;
+
+      const items = data.associations || [];
+      const tb = $("assocTableBody");
+      if (!items.length) {
+        tb.innerHTML = '<tr><td colspan="5" style="color:var(--ink-muted)">No logged journal tags yet.</td></tr>';
+      } else {
+        tb.innerHTML = items.map((r) => {
+          const vCls = r.verdict.includes("lower") ? "verdict-neg" : (r.verdict.includes("higher") ? "verdict-pos" : "verdict-neu");
+          const sTxt = r.rmssd_surprise_mean !== null ? `${r.rmssd_surprise_mean > 0 ? "+" : ""}${r.rmssd_surprise_mean.toFixed(1)} [${r.ci_lo.toFixed(1)}, ${r.ci_hi.toFixed(1)}]` : "n/a";
+          const rTxt = r.rhr_surprise_mean !== null ? `${r.rhr_surprise_mean > 0 ? "+" : ""}${r.rhr_surprise_mean.toFixed(1)} bpm` : "n/a";
+          const coNote = r.co_occurring_tags && r.co_occurring_tags.length ? `<div style="font-size:10.5px;color:var(--ink-muted)">Often with: ${r.co_occurring_tags.join(", ")}</div>` : "";
+          return `<tr>
+            <td><strong>${r.tag}</strong>${coNote}</td>
+            <td>${r.n_scored}</td>
+            <td>${sTxt}</td>
+            <td>${rTxt}</td>
+            <td><span class="verdict-pill ${vCls}">${r.verdict}</span></td>
+          </tr>`;
+        }).join("");
+      }
+
+      const svg = $("assocChart");
+      svg.innerHTML = "";
+      const scored = items.filter((r) => r.rmssd_surprise_mean !== null);
+      if (!scored.length) return;
+
+      const W = 560, rowH = 34, mt = 20, mb = 32;
+      const H = Math.max(180, mt + mb + scored.length * rowH);
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const ml = 112, mr = 64, pw = W - ml - mr;
+      const vals = [0];
+      scored.forEach((r) => { vals.push(r.ci_lo, r.ci_hi); });
+      const lo = Math.min(-4, Math.min(...vals) - 1.5);
+      const hi = Math.max(4, Math.max(...vals) + 1.5);
+      const sx = (v) => ml + ((v - lo) / (hi - lo)) * pw;
+
+      const zx = sx(0);
+      svg.appendChild(el("line", { x1: zx, y1: mt, x2: zx, y2: H - mb, stroke: "#64748B", "stroke-width": 1.3, "stroke-dasharray": "3,3" }));
+      svg.appendChild(el("text", { x: zx, y: H - 12, "text-anchor": "middle", "font-size": 10, fill: "#64748B" }, "0 ms"));
+      svg.appendChild(el("text", { x: ml, y: H - 12, "text-anchor": "middle", "font-size": 10, fill: "#64748B" }, lo.toFixed(0)));
+      svg.appendChild(el("text", { x: W - mr, y: H - 12, "text-anchor": "middle", "font-size": 10, fill: "#64748B" }, "+" + hi.toFixed(0)));
+
+      scored.forEach((r, idx) => {
+        const y = mt + idx * rowH + 17;
+        const color = r.verdict.includes("lower") ? "#E11D48" : (r.verdict.includes("higher") ? "#0D9488" : "#64748B");
+        svg.appendChild(el("text", { x: ml - 8, y: y + 3.5, "text-anchor": "end", "font-size": 11, "font-weight": 600, fill: "#0F172A" }, r.tag));
+        svg.appendChild(el("line", { x1: sx(r.ci_lo), y1: y, x2: sx(r.ci_hi), y2: y, stroke: color, "stroke-width": 2.4, "stroke-linecap": "round" }));
+        svg.appendChild(el("circle", { cx: sx(r.rmssd_surprise_mean), cy: y, r: 4.5, fill: color, stroke: "#FFFFFF", "stroke-width": 1.2 }));
+        const lbl = `${r.rmssd_surprise_mean > 0 ? "+" : ""}${r.rmssd_surprise_mean.toFixed(1)} ms`;
+        svg.appendChild(el("text", { x: W - mr + 8, y: y + 3.5, "font-size": 10.5, fill: "#475569" }, lbl));
+      });
+    }
+
+    async function runSimilar(targetDate) {
+      if (!state.rows.length) return;
+      try {
+        const data = await api("/api/journal/similar", {
+          method: "POST",
+          body: JSON.stringify({ rows: state.rows, journal_entries: state.journalEntries, target_date: targetDate }),
+        });
+        state.similarResp = data;
+        renderSimilar(data);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    function renderSimilar(data) {
+      const sb = $("simEngineBadge");
+      sb.className = data.engine === "timestral_ops_embeddings" ? "badge live" : "badge";
+      sb.textContent = `${data.engine.replace(/_/g, " ")} (${data.latency_ms} ms)`;
+
+      const sel = $("episodeSelect");
+      const eps = data.episodes || [];
+      sel.innerHTML = eps.map((ep) => {
+        const selected = data.target && ep.end_date === data.target.end_date ? "selected" : "";
+        const tagTxt = ep.tags && ep.tags.length ? ` [${ep.tags.join(", ")}]` : " [untagged]";
+        return `<option value="${ep.end_date}" ${selected}>${ep.start_date} to ${ep.end_date} (${ep.duration_days}d)${tagTxt}</option>`;
+      }).join("");
+
+      const applyBtn = $("applySuggestedBtn");
+      const banner = $("suggestedTagBanner");
+      if (data.suggested_tag && data.target) {
+        applyBtn.disabled = false;
+        applyBtn.textContent = `Apply "${data.suggested_tag}"`;
+        banner.className = "banner info show";
+        banner.textContent = `Closest historical match suggests tag "${data.suggested_tag}" for ${data.target.end_date}.`;
+      } else {
+        applyBtn.disabled = true;
+        applyBtn.textContent = "Apply Suggested Tag";
+        banner.className = "banner info";
+      }
+
+      const list = $("similarMatchesList");
+      const matches = data.matches || [];
+      if (!matches.length) {
+        list.innerHTML = '<p style="font-size:12.5px;color:var(--ink-muted)">No non overlapping historical episodes found yet.</p>';
+        return;
+      }
+      list.innerHTML = matches.map((m) => `
+        <div class="match-card">
+          <div class="match-head">
+            <span>${m.start_date} to ${m.end_date} (${m.duration_days}d)</span>
+            <span class="sim-badge">sim ${m.cosine_similarity.toFixed(2)}</span>
+          </div>
+          <div style="margin-top:4px;font-size:12px;color:var(--ink-secondary)">
+            RMSSD z: <strong>${m.nadir_rmssd_z !== null ? m.nadir_rmssd_z.toFixed(2) : "n/a"}</strong> &middot;
+            RHR z: <strong>${m.peak_rhr_z !== null ? "+" + m.peak_rhr_z.toFixed(2) : "n/a"}</strong> &middot;
+            Tags: <strong>${m.tags.length ? m.tags.join(", ") : "none"}</strong>
+          </div>
+          ${m.notes && m.notes.length ? `<div style="margin-top:3px;font-size:11.5px;color:var(--ink-muted)">${m.notes.join("; ")}</div>` : ""}
+        </div>`).join("");
     }
 
     async function generateForecast() {
@@ -1264,6 +1612,7 @@
 
     $("demoBtn").addEventListener("click", loadDemo);
     $("fileInput").addEventListener("change", handleFileUpload);
+    $("journalFileInput").addEventListener("change", handleFileUpload);
     $("genForecastBtn").addEventListener("click", generateForecast);
     $("checkinMetric").addEventListener("change", generateForecast);
     $("submitRatingBtn").addEventListener("click", submitRating);
@@ -1273,8 +1622,25 @@
     $("repairMetric").addEventListener("change", () => runRepair(state.repairResp && state.repairResp.simulated ? 5 : null));
     $("downloadCsvBtn").addEventListener("click", downloadCsv);
     $("runEpisodesBtn").addEventListener("click", runEpisodes);
+    $("refreshJournalBtn").addEventListener("click", () => Promise.all([runAssociations(), runSimilar($("episodeSelect").value || null)]));
+    $("saveTagBtn").addEventListener("click", () => saveJournalTag(null, null));
+    $("episodeSelect").addEventListener("change", () => runSimilar($("episodeSelect").value));
+    $("applySuggestedBtn").addEventListener("click", () => {
+      if (state.similarResp && state.similarResp.suggested_tag && state.similarResp.target) {
+        saveJournalTag(state.similarResp.target.end_date, state.similarResp.suggested_tag);
+      }
+    });
+    document.querySelectorAll(".tag-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".tag-chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.selectedTag = chip.dataset.tag;
+        $("customTagInput").value = "";
+      });
+    });
 
     refreshStatus();
+    refreshWhoopStatus();
     renderCheckin();
   </script>
 </body>
