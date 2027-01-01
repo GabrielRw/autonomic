@@ -248,7 +248,7 @@ def df_to_records(df: pd.DataFrame) -> list[dict[str, Any]]:
             if src_col in work.columns:
                 sv = row.get(src_col)
                 item[src_col] = None if sv is None or str(sv).lower() in ("none", "nan", "nat", "") else str(sv)
-        for cov_col in ("sleep_duration", "sleep_efficiency", "steps"):
+        for cov_col in ("sleep_duration", "sleep_efficiency", "steps", "daily_strain"):
             if cov_col in work.columns:
                 item[cov_col] = _clean_float(row.get(cov_col))
         out.append(item)
@@ -270,7 +270,7 @@ def records_to_df(rows: list[dict[str, Any]]) -> pd.DataFrame:
             df[col] = pd.to_numeric(df[col], errors="coerce")
         else:
             df[col] = np.nan
-    for cov_col in ("sleep_duration", "sleep_efficiency", "steps"):
+    for cov_col in ("sleep_duration", "sleep_efficiency", "steps", "daily_strain"):
         if cov_col in df.columns:
             df[cov_col] = pd.to_numeric(df[cov_col], errors="coerce")
     for col in ("sleep_start", "sleep_end"):
@@ -983,6 +983,7 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
                         list(combined_map.values()),
                         forecaster=state.get_forecaster(),
                         min_samples=int(body.get("min_samples", 5)),
+                        include_auto_effort=bool(body.get("include_auto_effort", True)),
                     )
                     self._send_json(res)
                     return

@@ -61,6 +61,7 @@ CANONICAL_NOOP_COLS = [
     "sleep_duration",
     "sleep_efficiency",
     "steps",
+    "daily_strain",
 ]
 
 
@@ -234,12 +235,21 @@ def _assemble_canonical_from_records(
                 "sleep_duration": r.get("totalSleepMin", np.nan),
                 "sleep_efficiency": r.get("efficiency", np.nan),
                 "steps": r.get("steps", np.nan),
+                "daily_strain": r.get("strain", np.nan),
             }
         )
 
     if merged_rows:
         df = pd.DataFrame(merged_rows)
-        for col in ("night_rmssd", "resting_hr", "workout_dur_min", "sleep_duration", "sleep_efficiency", "steps"):
+        for col in (
+            "night_rmssd",
+            "resting_hr",
+            "workout_dur_min",
+            "sleep_duration",
+            "sleep_efficiency",
+            "steps",
+            "daily_strain",
+        ):
             df[col] = pd.to_numeric(df[col], errors="coerce")
         df = df[CANONICAL_NOOP_COLS].sort_values("date").drop_duplicates(subset=["date"], keep="last").reset_index(
             drop=True
@@ -306,6 +316,7 @@ def read_noop_sqlite(db_path: Path, device_id: str | None = None) -> dict[str, A
                 "totalSleepMin",
                 "efficiency",
                 "steps",
+                "strain",
             ),
         )
         sleep_rows = _fetch_table("sleepSession", ("deviceId", "startTs", "endTs"))

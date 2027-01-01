@@ -830,6 +830,10 @@
             <p class="sub" style="margin-bottom:4px">Actual HRV and RHR minus expected causal forecast, with 95% bootstrap intervals, Frozen episode baselines, and joint OLS adjustment.</p>
           </div>
           <div class="control-group">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink-secondary);cursor:pointer">
+              <input id="autoEffortToggle" type="checkbox" checked>
+              Auto Effort Tiers
+            </label>
             <span id="assocEngineBadge" class="badge">Ready</span>
             <button id="refreshJournalBtn" type="button">Recompute</button>
           </div>
@@ -1332,9 +1336,16 @@
     async function runAssociations() {
       if (!state.rows.length) return;
       try {
+        const autoEl = $("autoEffortToggle");
+        const includeAuto = autoEl ? Boolean(autoEl.checked) : true;
         const data = await api("/api/journal/associations", {
           method: "POST",
-          body: JSON.stringify({ rows: state.rows, journal_entries: state.journalEntries, min_samples: 5 }),
+          body: JSON.stringify({
+            rows: state.rows,
+            journal_entries: state.journalEntries,
+            min_samples: 5,
+            include_auto_effort: includeAuto,
+          }),
         });
         state.assocResp = data;
         renderAssociations(data);
@@ -1371,8 +1382,9 @@
             ? `${r.rhr_surprise_mean > 0 ? "+" : ""}${r.rhr_surprise_mean.toFixed(1)} [${r.rhr_ci_lo.toFixed(1)}, ${r.rhr_ci_hi.toFixed(1)}] bpm`
             : (r.rhr_surprise_mean !== null ? `${r.rhr_surprise_mean > 0 ? "+" : ""}${r.rhr_surprise_mean.toFixed(1)} bpm` : "n/a");
           const coNote = r.co_occurring_tags && r.co_occurring_tags.length ? `<div style="font-size:10.5px;color:var(--ink-muted)">Often with: ${r.co_occurring_tags.join(", ")}</div>` : "";
+          const autoBadge = r.is_auto ? ' <span class="badge" style="padding:1px 6px;font-size:10px;margin-left:4px">Auto</span>' : "";
           return `<tr>
-            <td><strong>${r.tag}</strong>${coNote}</td>
+            <td><strong>${r.tag}</strong>${autoBadge}${coNote}</td>
             <td>${r.n_scored}</td>
             <td>${sTxt}${subHtml}</td>
             <td>${rTxt}</td>
@@ -1990,6 +2002,7 @@
     $("downloadCsvBtn").addEventListener("click", downloadCsv);
     $("runEpisodesBtn").addEventListener("click", runEpisodes);
     $("refreshJournalBtn").addEventListener("click", () => Promise.all([runAssociations(), runSimilar($("episodeSelect").value || null)]));
+    $("autoEffortToggle").addEventListener("change", () => runAssociations());
     $("saveTagBtn").addEventListener("click", () => saveJournalTag(null, null));
     $("episodeSelect").addEventListener("change", () => runSimilar($("episodeSelect").value));
     $("applySuggestedBtn").addEventListener("click", () => {

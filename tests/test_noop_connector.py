@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from autonomic.adapters import parse_whoop_cycles_csv
+from autonomic.journal import compute_journal_associations, derive_effort_tier_entries
 from autonomic.noop_connector import (
     MAX_DECODED_BYTES,
     PROTOCOL_VERSION,
@@ -54,6 +56,7 @@ def _create_sample_noop_db(db_path: Path, minimal_v4: bool = False) -> Path:
                 efficiency REAL,
                 restingHr INTEGER,
                 avgHrv REAL,
+                strain REAL,
                 steps INTEGER,
                 PRIMARY KEY (deviceId, day)
             );
@@ -83,13 +86,13 @@ def _create_sample_noop_db(db_path: Path, minimal_v4: bool = False) -> Path:
         )
         # Overlap on 2026-12-01: imported 'my-whoop' MUST beat derived 'strap1-noop'.
         conn.execute(
-            "INSERT INTO dailyMetric VALUES ('strap1-noop', '2026-12-01', 420, 0.85, 53, 52.0, 7000)"
+            "INSERT INTO dailyMetric VALUES ('strap1-noop', '2026-12-01', 420, 0.85, 53, 52.0, 50.0, 7000)"
         )
         conn.execute(
-            "INSERT INTO dailyMetric VALUES ('my-whoop', '2026-12-01', 450, 0.91, 49, 64.5, 9200)"
+            "INSERT INTO dailyMetric VALUES ('my-whoop', '2026-12-01', 450, 0.91, 49, 64.5, 72.5, 9200)"
         )
         conn.execute(
-            "INSERT INTO dailyMetric VALUES ('strap1-noop', '2026-12-02', 410, 0.88, 51, 59.0, 8100)"
+            "INSERT INTO dailyMetric VALUES ('strap1-noop', '2026-12-02', 410, 0.88, 51, 59.0, 41.0, 8100)"
         )
         s_start = int(datetime(2026, 11, 30, 23, 15, tzinfo=timezone.utc).timestamp())
         s_end = int(datetime(2026, 12, 1, 6, 45, tzinfo=timezone.utc).timestamp())
@@ -164,8 +167,10 @@ def test_detect_and_read_noop_sqlite(tmp_path: Path) -> None:
     assert row1["sleep_end"] == "06:45"
     assert row1["workout_dur_min"] == pytest.approx(60.0)
     assert row1["steps"] == pytest.approx(9200.0)
+    assert row1["daily_strain"] == pytest.approx(72.5)
     # Day 2 keeps derived 'strap1-noop' row.
     assert df.iloc[1]["rec_source"] == "strap1-noop"
+    assert df.iloc[1]["daily_strain"] == pytest.approx(41.0)
     # Journal tags normalized.
     assert bundle["journal_entries"][0]["tag"] == "alcohol"
     assert bundle["journal_entries"][0]["value"] == 1
@@ -426,3 +431,70 @@ def test_web_noop_endpoints_and_purge(tmp_path: Path) -> None:
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def test_auto_effort_tiers_and_whoop_strain_rescale() -> None:
+    import numpy as np
+    import pandas as pd
+
+    # WHOOP 0..21 Day Strain rescales to NOOP 0..100 Effort (`daily_strain`).
+    whoop_csv = (
+        "Cycle start time,Wake onset,Heart rate variability (ms),Resting heart rate (bpm),Day Strain\n"
+        "2026-11-30 23:00:00,2026-12-01 07:00:00,60,50,7.0\n"
+        "2026-12-01 23:00:00,2026-12-02 07:00:00,58,51,12.6\n"
+        "2026-12-02 23:00:00,2026-12-03 07:00:00,50,55,16.8\n"
+        "2026-12-03 23:00:00,2026-12-04 07:00:00,55,52,10.0\n"
+    )
+    wdf = parse_whoop_cycles_csv(whoop_csv)
+    assert wdf["daily_strain"].iloc[0] == pytest.approx(33.33, abs=0.05)
+    assert wdf["daily_strain"].iloc[1] == pytest.approx(60.0, abs=0.05)
+    assert wdf["daily_strain"].iloc[2] == pytest.approx(80.0, abs=0.05)
+
+    # Next day alignment: Effort on day d lands on wake date d + 1.
+    derived = derive_effort_tier_entries(wdf)
+    by_date = {e["date"]: e["tag"] for e in derived}
+    assert by_date["2026-12-02"] == "prior_rest_day"
+    assert by_date["2026-12-03"] == "prior_moderate_effort"
+    assert by_date["2026-12-04"] == "prior_high_effort"
+
+    # Fallback to workout_dur_min when daily_strain is absent.
+    fb_df = pd.DataFrame(
+        {
+            "date": pd.date_range("2026-12-01", periods=4, freq="D"),
+            "night_rmssd": [55.0, 56.0, 55.0, 54.0],
+            "resting_hr": [52.0, 51.0, 52.0, 53.0],
+            "workout_dur_min": [0.0, 35.0, 75.0, 20.0],
+        }
+    )
+    fb_entries = {e["date"]: e["tag"] for e in derive_effort_tier_entries(fb_df)}
+    assert fb_entries["2026-12-02"] == "prior_rest_day"
+    assert fb_entries["2026-12-03"] == "prior_moderate_effort"
+    assert fb_entries["2026-12-04"] == "prior_high_effort"
+
+    # Full Honest Journal run with all three exhaustive Effort tiers stays full rank in OLS.
+    rng = np.random.default_rng(12)
+    n_days = 60
+    dates = pd.date_range("2026-09-01", periods=n_days, freq="D")
+    strains = np.tile([30.0, 58.0, 78.0], n_days // 3)
+    rmssd = 56.0 + rng.normal(0.0, 2.0, size=n_days)
+    rhr = 52.0 + rng.normal(0.0, 0.8, size=n_days)
+    for i in range(1, n_days):
+        if strains[i - 1] >= 67.0:
+            rmssd[i] -= 7.0
+            rhr[i] += 2.5
+    jdf = pd.DataFrame({"date": dates, "night_rmssd": rmssd, "resting_hr": rhr, "daily_strain": strains})
+    res_on = compute_journal_associations(
+        jdf, [], forecaster=None, min_samples=5, n_resamples=400, include_auto_effort=True
+    )
+    by_tag = {r["tag"]: r for r in res_on["associations"]}
+    assert by_tag["prior_high_effort"]["is_auto"] is True
+    assert by_tag["prior_high_effort"]["verdict"] == "Likely strain (lower HRV and higher HR)"
+    assert by_tag["prior_high_effort"]["ols_rmssd_effect"] is not None
+    assert by_tag["prior_rest_day"]["ols_rmssd_effect"] is not None
+    # Reference middle tier omitted from OLS to avoid intercept collinearity.
+    assert by_tag["prior_moderate_effort"]["ols_rmssd_effect"] is None
+
+    res_off = compute_journal_associations(
+        jdf, [], forecaster=None, min_samples=5, n_resamples=400, include_auto_effort=False
+    )
+    assert res_off["associations"] == []

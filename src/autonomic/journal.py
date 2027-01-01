@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +22,77 @@ import pandas as pd
 from autonomic.track_d_events import assign_contiguous_episodes
 
 EPISODE_TAGS = ("sick", "travel", "stress", "alcohol", "hard_training", "illness", "fatigue")
+AUTO_EFFORT_TAGS = ("prior_rest_day", "prior_moderate_effort", "prior_high_effort")
+
+
+def derive_effort_tier_entries(df: pd.DataFrame) -> list[dict[str, Any]]:
+    """Derive automatic prior day Effort tier tags aligned to the following morning wake date.
+
+    Uses NOOP 0 to 100 Effort (`daily_strain`) when available (<48 rest, 48 to 67 moderate,
+    >=67 high), otherwise falls back to `workout_dur_min` (<15 rest, 15 to 60 moderate, >=60 high).
+    """
+    if df.empty or "date" not in df.columns:
+        return []
+    work = df.copy()
+    work["date"] = pd.to_datetime(work["date"]).dt.normalize()
+    work = work.sort_values("date").drop_duplicates(subset=["date"], keep="last").reset_index(drop=True)
+    max_d = work["date"].max()
+
+    use_strain = False
+    if "daily_strain" in work.columns:
+        strain_s = pd.to_numeric(work["daily_strain"], errors="coerce")
+        if int(strain_s.notna().sum()) >= 1:
+            use_strain = True
+
+    use_workout = False
+    if not use_strain and "workout_dur_min" in work.columns:
+        dur_s = pd.to_numeric(work["workout_dur_min"], errors="coerce")
+        if int(dur_s.notna().sum()) >= 1:
+            use_workout = True
+
+    if not use_strain and not use_workout:
+        return []
+
+    derived: list[dict[str, Any]] = []
+    for _, row in work.iterrows():
+        d_val = pd.Timestamp(row["date"]).normalize()
+        next_d = d_val + timedelta(days=1)
+        if next_d > max_d:
+            continue
+        if use_strain:
+            raw_v = pd.to_numeric(row.get("daily_strain"), errors="coerce")
+            if not np.isfinite(raw_v):
+                continue
+            eff = float(raw_v)
+            if eff < 48.0:
+                tag = "prior_rest_day"
+            elif eff < 67.0:
+                tag = "prior_moderate_effort"
+            else:
+                tag = "prior_high_effort"
+            note = f"Prior day Effort {eff:.0f}/100"
+        else:
+            raw_v = pd.to_numeric(row.get("workout_dur_min"), errors="coerce")
+            if not np.isfinite(raw_v):
+                continue
+            dur = float(raw_v)
+            if dur < 15.0:
+                tag = "prior_rest_day"
+            elif dur < 60.0:
+                tag = "prior_moderate_effort"
+            else:
+                tag = "prior_high_effort"
+            note = f"Prior day workout {dur:.0f} min"
+        derived.append(
+            {
+                "date": str(next_d.date()),
+                "tag": tag,
+                "value": 1,
+                "notes": note,
+                "source": "auto_effort",
+            }
+        )
+    return derived
 
 
 class JournalStore:
@@ -358,6 +429,7 @@ def compute_journal_associations(
     min_samples: int = 5,
     n_resamples: int = 2000,
     seed: int = 42,
+    include_auto_effort: bool = True,
 ) -> dict[str, Any]:
     """Compute dual channel raw space surprise, frozen episode, composite, and OLS associations."""
     t0 = time.perf_counter()
@@ -394,8 +466,21 @@ def compute_journal_associations(
     )
 
     date_to_i = {str(d.date()): i for i, d in enumerate(idx)}
+    merged_entries: list[dict[str, Any]] = []
+    if include_auto_effort:
+        auto_entries = derive_effort_tier_entries(work)
+        explicit_keys = {
+            (str(pd.Timestamp(e["date"]).date()), str(e.get("tag", "")).strip().lower().replace(" ", "_"))
+            for e in entries
+        }
+        for ae in auto_entries:
+            key = (str(ae["date"]), str(ae["tag"]))
+            if key not in explicit_keys:
+                merged_entries.append(ae)
+    merged_entries.extend(entries)
+
     tag_dates: dict[str, set[str]] = {}
-    for e in entries:
+    for e in merged_entries:
         if int(e.get("value", 1)) != 1:
             continue
         t_name = str(e.get("tag", "")).strip().lower().replace(" ", "_")
@@ -411,6 +496,10 @@ def compute_journal_associations(
         pos_t = np.array([date_to_i[d] for d in sorted(tag_dates[t_name])], dtype=int)
         if int(np.sum(np.isfinite(surp_rmssd[pos_t]))) >= min_samples:
             eligible_tags.append(t_name)
+
+    # Drop the reference middle tier if all three exhaustive Effort tiers are present.
+    if all(t in eligible_tags for t in AUTO_EFFORT_TAGS):
+        eligible_tags = [t for t in eligible_tags if t != "prior_moderate_effort"]
 
     if len(eligible_tags) >= 2 and int(np.sum(valid_y_mask)) > len(eligible_tags) + 1:
         y_indices = np.where(valid_y_mask)[0]
@@ -551,6 +640,7 @@ def compute_journal_associations(
         associations.append(
             {
                 "tag": tag,
+                "is_auto": tag in AUTO_EFFORT_TAGS,
                 "n_logged": int(len(dset)),
                 "n_scored": n_scored,
                 "n_episodes": len(ep_groups),
