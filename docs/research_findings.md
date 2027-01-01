@@ -73,6 +73,18 @@ Raw space bidirectional imputation outperformed linear interpolation across `100
 11. **Episode similarity as an automated classifier:** null overall relative to exact chance (`Top 1 = 0.2580`, `Top 3 = 0.5867`); shipped strictly as exploratory historical context.
 12. **Dev trained Huber gap meta corrector on Polar:** non significant on validation (`+0.021 [-0.035, +0.081]` `night_rmssd`).
 
+## Overnight 5 Minute Curve Benchmark (`BUT CGM v1.0.0`)
+
+Across `100` clean 7 hour overnight curves (`40` participants, strict 5 fold `StratifiedGroupKFold`, saved in `reports/overnight_curves_benchmark.json`), we evaluated all three high frequency `timestral-ops` capabilities:
+
+* **Bidirectional 5 minute dropout imputation (~10 to 12 ms per night CPU):**
+  * 60 minute gaps (`12` bins, `n = 1,200` points): beat linear interpolation and forward fill on both channels (HR `1.853` vs `1.907` bpm linear, `cov80 = 0.848`; RMSSD `7.832` vs `8.143` ms linear, `cov80 = 0.806`).
+  * 30 minute gaps (`6` bins, `n = 600` points): tied linear on HR (`1.501` vs `1.509` bpm, `cov80 = 0.855`) and trailed slightly on short RMSSD (`6.638` vs `6.467` ms, `cov80 = 0.805`). Zero shot `TimestralImputer` earns its value on longer gaps and calibrated 80% uncertainty bands.
+* **Cross participant whole night shape classification (`had_post_cutoff_meal`, `had_activity`):**
+  * `had_post_cutoff_meal` (ate at or after 20:00): daily summary `0.633` AUROC, 50/50 fusion `0.631`, `TimestralEncoder` 4 stat `0.617` (`199 ms` total encode), morphology 6D `0.546`. Honest tie with simple daily summaries.
+  * `had_activity`: all models scored below chance (`0.425` to `0.459` AUROC) across participants, confirming inter user baseline variance dominates cross person classification and motivating strictly within person prompts.
+* **Personal `BidirectionalTimestralLoRA` check (`participant 155`, `15` train / `7` held out nights):** ran in `1.06 s` on CPU (`rank=4`, `2` epochs), but overfit on 15 nights (`3.920` vs `2.369` bpm zero shot, `+1.551` bpm worse). Keep zero shot `TimestralImputer` as the default.
+
 ## Wellness Scope Note
 
 All features in Autonomic remain strictly for wellness tracking, personal experimentation, and time series research. They exclude medical diagnosis, arrhythmia alerts, disease forecasts, clinical advice, and automated training clearance.
