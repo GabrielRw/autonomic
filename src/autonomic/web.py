@@ -13,6 +13,7 @@ or cached weights are unavailable):
 from __future__ import annotations
 
 import argparse
+import base64
 import io
 import json
 import secrets
@@ -40,6 +41,13 @@ from autonomic.journal import (
     compute_journal_associations,
     find_similar_episodes,
     generate_demo_journal_bundle,
+)
+from autonomic.noop_connector import (
+    MAX_ENCODED_BYTES,
+    NoopPushReceiver,
+    default_noop_db_path,
+    detect_noop_sqlite,
+    read_noop_sqlite,
 )
 from autonomic.pilot import (
     PilotStore,
@@ -100,6 +108,9 @@ class AutonomicAppState:
 
     def journal_store(self) -> JournalStore:
         return JournalStore(self.pilot_dir / "journal.db")
+
+    def noop_receiver(self) -> NoopPushReceiver:
+        return NoopPushReceiver(self.pilot_dir / "noop_push.db")
 
     def get_forecaster(self) -> Any | None:
         if not self.enable_models:
@@ -237,6 +248,9 @@ def df_to_records(df: pd.DataFrame) -> list[dict[str, Any]]:
             if src_col in work.columns:
                 sv = row.get(src_col)
                 item[src_col] = None if sv is None or str(sv).lower() in ("none", "nan", "nat", "") else str(sv)
+        for cov_col in ("sleep_duration", "sleep_efficiency", "steps"):
+            if cov_col in work.columns:
+                item[cov_col] = _clean_float(row.get(cov_col))
         out.append(item)
     return out
 
@@ -256,6 +270,9 @@ def records_to_df(rows: list[dict[str, Any]]) -> pd.DataFrame:
             df[col] = pd.to_numeric(df[col], errors="coerce")
         else:
             df[col] = np.nan
+    for cov_col in ("sleep_duration", "sleep_efficiency", "steps"):
+        if cov_col in df.columns:
+            df[cov_col] = pd.to_numeric(df[cov_col], errors="coerce")
     for col in ("sleep_start", "sleep_end"):
         if col not in df.columns:
             df[col] = None
@@ -765,6 +782,24 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
             if path == "/api/status":
                 self._send_json(state.status())
                 return
+            if path == "/api/noop/status":
+                local_info = detect_noop_sqlite()
+                push_info = state.noop_receiver().status()
+                self._send_json(
+                    {
+                        "local_sqlite": local_info,
+                        "push_path": "/api/noop/push",
+                        **push_info,
+                    }
+                )
+                return
+            if path == "/api/noop/push":
+                code, payload = state.noop_receiver().handle_capabilities(
+                    auth_header=self.headers.get("Authorization"),
+                    accept_version_header=self.headers.get("NOOP-Push-Accept-Version"),
+                )
+                self._send_json(payload, HTTPStatus(code))
+                return
             if path == "/api/whoop/status":
                 cfg = WhoopOAuthConfig.from_env()
                 if cfg is not None:
@@ -804,8 +839,96 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self) -> None:  # noqa: N802
             path = urlparse(self.path).path
+            if path == "/api/noop/push":
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                except ValueError:
+                    self._send_json(
+                        {"type": "error", "protocolVersion": "1.0", "code": "invalid_content_length"},
+                        HTTPStatus.BAD_REQUEST,
+                    )
+                    return
+                if length < 0:
+                    self._send_json(
+                        {"type": "error", "protocolVersion": "1.0", "code": "invalid_content_length"},
+                        HTTPStatus.BAD_REQUEST,
+                    )
+                    return
+                if length > MAX_ENCODED_BYTES:
+                    self._send_json(
+                        {"type": "error", "protocolVersion": "1.0", "code": "payload_too_large"},
+                        HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                    )
+                    return
+                raw_body = self.rfile.read(length) if length > 0 else b""
+                code, payload = state.noop_receiver().handle_push_batch(
+                    auth_header=self.headers.get("Authorization"),
+                    raw_body=raw_body,
+                    content_encoding=self.headers.get("Content-Encoding"),
+                )
+                self._send_json(payload, HTTPStatus(code))
+                return
             try:
                 body = self._read_json()
+                if path == "/api/noop/connect-sqlite":
+                    raw_p = body.get("path")
+                    target_p = Path(str(raw_p)).expanduser() if raw_p else default_noop_db_path()
+                    dev_filter = str(body["device_id"]) if body.get("device_id") else None
+                    bundle = read_noop_sqlite(target_p, device_id=dev_filter)
+                    if bundle["journal_entries"]:
+                        state.journal_store().upsert_many(bundle["journal_entries"])
+                    self._send_json(
+                        {
+                            "name": f"NOOP SQLite ({target_p.name})",
+                            "source": bundle["source"],
+                            "devices": bundle["devices"],
+                            "rows": df_to_records(bundle["df"]),
+                            "journal_entries": state.journal_store().list_entries(),
+                        }
+                    )
+                    return
+                if path == "/api/noop/upload-sqlite":
+                    fname = str(body.get("filename", "whoop.sqlite"))
+                    b64 = str(body.get("content_base64", ""))
+                    if not b64:
+                        raise ValueError("Missing content_base64 payload for SQLite upload.")
+                    raw_bytes = base64.b64decode(b64, validate=True)
+                    if len(raw_bytes) > 50 * 1024 * 1024:
+                        raise ValueError("SQLite file exceeds 50 MB limit.")
+                    suffix = Path(fname).suffix.lower()
+                    if suffix not in (".sqlite", ".db"):
+                        raise ValueError("Unsupported SQLite extension. Upload a .sqlite or .db file.")
+                    with tempfile.NamedTemporaryFile(suffix=suffix, delete=True) as tmp:
+                        tmp.write(raw_bytes)
+                        tmp.flush()
+                        bundle = read_noop_sqlite(Path(tmp.name))
+                    if bundle["journal_entries"]:
+                        state.journal_store().upsert_many(bundle["journal_entries"])
+                    self._send_json(
+                        {
+                            "name": f"NOOP SQLite ({fname})",
+                            "source": bundle["source"],
+                            "devices": bundle["devices"],
+                            "rows": df_to_records(bundle["df"]),
+                            "journal_entries": state.journal_store().list_entries(),
+                        }
+                    )
+                    return
+                if path == "/api/noop/load-pushed":
+                    dev_filter = str(body["device_id"]) if body.get("device_id") else None
+                    bundle = state.noop_receiver().load_canonical_dataset(device_id=dev_filter)
+                    if bundle["journal_entries"]:
+                        state.journal_store().upsert_many(bundle["journal_entries"])
+                    self._send_json(
+                        {
+                            "name": "NOOP Push Receiver (v1.0)",
+                            "source": bundle["source"],
+                            "devices": bundle["devices"],
+                            "rows": df_to_records(bundle["df"]),
+                            "journal_entries": state.journal_store().list_entries(),
+                        }
+                    )
+                    return
                 if path == "/api/parse":
                     fname = str(body.get("filename", ""))
                     content = str(body.get("content", ""))
@@ -898,6 +1021,7 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
                 if path == "/api/purge":
                     PilotStore(state.pilot_dir).purge_all()
                     state.journal_store().purge_all()
+                    state.noop_receiver().purge_all()
                     self._send_json({"purged": True, **state.status()})
                     return
                 if path == "/api/repair":
