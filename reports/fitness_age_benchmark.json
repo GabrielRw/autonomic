@@ -1,0 +1,67 @@
+{
+  "benchmark": "fitness_age_biological_age_negative_result",
+  "lifesnaps_cross_sectional": {
+    "n_users_vo2max": 65,
+    "vo2max_std_ml_kg_min": 7.07,
+    "vo2max_5fold_cv": {
+      "hunt_tabular_rhr_bmi_act_sex": {
+        "mae_ml_kg_min": 1.992,
+        "r2": 0.813
+      },
+      "extended_tabular_plus_hrv": {
+        "mae_ml_kg_min": 2.084,
+        "r2": 0.812
+      },
+      "timestral_5m_embeddings_only": {
+        "mae_ml_kg_min": 5.709,
+        "r2": -0.024
+      },
+      "hybrid_tabular_plus_timestral_5m": {
+        "mae_ml_kg_min": 4.102,
+        "r2": 0.514
+      }
+    },
+    "n_users_age_bracket": 62,
+    "age_ge30_5fold_cv": {
+      "hunt_tabular_rhr_bmi_act_sex": {
+        "auroc": 0.48
+      },
+      "extended_tabular_plus_hrv": {
+        "auroc": 0.505
+      },
+      "timestral_5m_embeddings_only": {
+        "auroc": 0.56
+      },
+      "hybrid_tabular_plus_timestral_5m": {
+        "auroc": 0.562
+      }
+    }
+  },
+  "but_cgm_cross_sectional": {
+    "n_participants": 58,
+    "age_mean_years": 25.4,
+    "age_std_years": 5.91,
+    "chronological_age_5fold_cv": {
+      "hunt_inputs_hr_bmi_sex_load": {
+        "mae_years": 4.64,
+        "r2": -0.109
+      },
+      "hunt_plus_overnight_ecg_rmssd": {
+        "mae_years": 5.12,
+        "r2": -0.298
+      }
+    }
+  },
+  "hunt_input_cleanup": {
+    "hunt_rhr_to_fitness_age_years_per_bpm": 0.511,
+    "polar_dev_val_week_to_week_fitness_age_jitter_years": {
+      "raw_7d_rhr_input": 1.53,
+      "rested_28d_rhr_input": 0.65,
+      "jitter_reduction_factor": 2.35
+    },
+    "heavy_training_weeks_artificial_aging_years": {
+      "mean_penalty_years": -0.17,
+      "peak_week_penalty_years": 1.69
+    }
+  }
+}

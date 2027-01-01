@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_PATH = ROOT / "scripts" / "14_benchmark_long_term_adaptation.py"
 REPORT_JSON = ROOT / "reports" / "long_term_adaptation_benchmark.json"
+FITNESS_AGE_SCRIPT = ROOT / "scripts" / "16_benchmark_fitness_age_negative_result.py"
+FITNESS_AGE_JSON = ROOT / "reports" / "fitness_age_benchmark.json"
 
 
 def _load_benchmark_module():
@@ -52,3 +54,24 @@ def test_saved_benchmark_report_schema_and_honest_bounds() -> None:
     mm = pol["multi_month_forecast_negative_result"]
     h3_hrv = mm["night_rmssd_ms"]["horizons"]["3_months"]
     assert h3_hrv["linear_slope_extrapolation_mae"] > h3_hrv["flat_current_baseline_mae"]
+
+
+def test_fitness_age_negative_result_report_and_holdout_hygiene() -> None:
+    src = FITNESS_AGE_SCRIPT.read_text(encoding="utf-8")
+    assert ".iloc[:845]" in src
+    code_lines = [
+        ln for ln in src.splitlines() if not ln.strip().startswith("#") and "holdout" not in ln.lower()
+    ]
+    joined = "\n".join(code_lines)
+    assert "845:1057" not in joined
+
+    assert FITNESS_AGE_JSON.exists()
+    data = json.loads(FITNESS_AGE_JSON.read_text(encoding="utf-8"))
+    vo2 = data["lifesnaps_cross_sectional"]["vo2max_5fold_cv"]
+    assert vo2["hunt_tabular_rhr_bmi_act_sex"]["mae_ml_kg_min"] < vo2["timestral_5m_embeddings_only"]["mae_ml_kg_min"]
+    assert vo2["hunt_tabular_rhr_bmi_act_sex"]["r2"] > 0.7
+    assert vo2["timestral_5m_embeddings_only"]["r2"] <= 0.05
+
+    jit = data["hunt_input_cleanup"]["polar_dev_val_week_to_week_fitness_age_jitter_years"]
+    assert jit["rested_28d_rhr_input"] < jit["raw_7d_rhr_input"]
+
