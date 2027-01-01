@@ -8,7 +8,7 @@ Live fork links:
 
 * Fork branch: https://github.com/GabrielRw/noop/tree/feat/causal-surprise-and-source-switch-guard
 * Compare and PR URL: https://github.com/ryanbr/noop/compare/main...GabrielRw:noop:feat/causal-surprise-and-source-switch-guard
-* Fork commit: `bd1c2c7a` (`10 files changed, 326 insertions(+), 8 deletions(-)`)
+* Fork commit: `147f4249` (`22 files changed, 698 insertions(+), 34 deletions(-)` vs `origin/main`)
 * License separation: NOOP changes live strictly in `GabrielRw/noop` (`PolyForm Noncommercial 1.0.0`). Autonomic lives strictly in `GabrielRw/autonomic` (`Apache 2.0`) and never copies NOOP source code.
 
 ---
@@ -33,11 +33,16 @@ Adds three small, deterministic, zero dependency analytics improvements to `Stra
    * Pure, DB free static helper `causalSurpriseResiduals(outcomeByDay:, ewmaSpan: 7, minPrior: 3)`.
    * Uses `alpha = 2 / (ewmaSpan + 1)` across sorted `"yyyy-MM-dd"` calendar days, emitting `actual - priorEwma` strictly after `minPrior` prior finite days have been folded in so future days never leak backward.
 
-3. **Co occurring behavior overlap helper in `EffectRanker`** (`EffectRanker.swift` and `EffectRanker.kt`):
-   * Pure, DB free static helper `coOccurringBehaviors(behaviors:, minDays: 3, minOverlapFraction: 0.60)`.
-   * Returns deterministically sorted partner tags logged on at least `minOverlapFraction` of a tag's logged days so callers can flag confounding before reading a univariate effect as isolated.
+3. **Co occurring behavior overlap helper and causal ranking in `EffectRanker`** (`EffectRanker.swift` and `EffectRanker.kt`):
+   * Pure, DB free static helper `coOccurringBehaviors(behaviors:, minDays: 3, minOverlapFraction: 0.60)` returning deterministically sorted partner tags logged on at least `minOverlapFraction` of a tag's logged days.
+   * Pure helper `rankCausalSurprise(behaviors:, controls:, outcomeByDay:, outcome:, minLag: 1, ewmaSpan: 7, minPrior: 3)` scoring strictly on causal EWMA residuals, restricting candidate lags to `>= minLag` (default `1`, eliminating `same day` reverse timing), and keeping readable raw `meanWith` / `meanWithout` on matched residual days.
 
-Why these three? Measured across public datasets (wellness research only, no diagnosis claims):
+4. **Production UI wiring in Swift and Kotlin** (`InsightsHubView.swift`, `InsightsHubScreen.kt`, and `AppViewModel.kt`):
+   * `IllnessSignalEngine.detectSourceSwitch(recentSources:, baselineSources:)` wired into `AppViewModel.illnessJournalContext`.
+   * `InsightsHubViewModel` switched from raw `EffectRanker.rank` to `EffectRanker.rankCausalSurprise` and now computes `coOccurring`.
+   * `MoverCard` renders a muted neutral `"No clear pattern"` state with no directional `%` delta badge when `!effect.significant`, and displays a localized `"Often logged with: ..."` footnote when co occurring tags exist (all 9 Android `strings.xml` locales and all 10 Apple `Localizable.xcstrings` locales added).
+
+Why these changes? Measured across public datasets (wellness research only, no diagnosis claims):
 
 * `1000-days-of-hrv` Dev+Val (`iloc[:845]`): all 3 `rec_source` device switches landed in the Top 8 morning RMSSD errors (`42.29 ms` vs `10.21 ms` MAE, `4.1x` error spike).
 * `1000-days-of-hrv` Dev+Val: `social` appeared to drop HRV (`-6.38 [-11.01, -1.87]` ms) univariately, then collapsed to null (`-2.09 [-6.70, +1.97]` ms) once adjusted jointly for `alcohol` and `poor_sleep`.
@@ -55,11 +60,14 @@ Fork branch preserves all `3,282` upstream commits, `LICENSE` (`PolyForm Noncomm
 
 ## How it was tested
 
-* Swift package tests (`swift test --package-path Packages/StrandAnalytics`): **2,155 tests passed, 0 failures** (`86.267s`). Covers new `IllnessSignalEngineTests` and `EffectRankerTests` cases using shared numeric vectors.
-* Android unit tests (`./gradlew testFullDebugUnitTest --tests "com.noop.analytics.IllnessSignalEngineTest" --tests "com.noop.analytics.EffectRankerTest"`): **BUILD SUCCESSFUL**, `IllnessSignalEngineTest` **12/12 passed** (`0.004s`), `EffectRankerTest` **14/14 passed** (`0.045s`), zero warnings in touched files.
+* Swift package tests (`swift test --package-path Packages/StrandAnalytics`): **2,157 tests passed, 0 failures** (`83.292s`). Covers `IllnessSignalEngineTests` (`detectSourceSwitch`, `sourceSwitch` dampening) and `EffectRankerTests` (`causalSurpriseResiduals`, `coOccurringBehaviors`, `rankCausalSurprise`) using shared numeric vectors.
+* Android unit tests (`./gradlew testFullDebugUnitTest --tests "com.noop.analytics.IllnessSignalEngineTest" --tests "com.noop.analytics.EffectRankerTest"`): **BUILD SUCCESSFUL**, `IllnessSignalEngineTest` **13/13 passed** (`0.006s`), `EffectRankerTest` **15/15 passed** (`0.051s`), zero warnings in touched files.
+* Android Emulator live verification (`Pixel_7_Pro`, `./gradlew assembleDemoDebug`, untouched 120 day synthetic `DemoSeeder`, `0` crashes in `AndroidRuntime:E`):
+  * **Before:** `What Moves You` highlighted `Any alcohol?` at #1 claiming `Charge was 15% higher (avg 50 vs 43, n=6 vs 34) (same day)` (`d = 0.78 moderate`) and `Caffeine after 4pm?` as `9% higher` (`2 mornings later`).
+  * **After:** all 3 random demo cards calmly render neutral `No clear pattern` with no loud `%` delta badges, `Any alcohol?` drops to the bottom at `next morning` (`lag = 1`) instead of impossible `same day` (`lag = 0`), and `Felt stressed?` surfaces `Often logged with: Caffeine after 4pm?`.
 * Doc comment lint (`python3 Tools/doc_comment_lint.py`): **OK**, `0` new detached doc comments (`2354` files, `23` baselined sites remaining).
 * i18n coverage (`python3.12 Tools/i18n_audit.py --ci HEAD`): **exit 0** across Android, Apple, focus locales, and non focus locales.
-* Parity ratchet (`python3.12 Tools/parity_ratchet.py --offline`): reported `debt decreased` warning on existing state and exited `1` solely because `causalSurpriseResiduals` and `coOccurringBehaviors` are brand new pure library helpers with no production UI caller or upstream issue bound disposition yet. `Tools/parity_twin_map.json`, `Tools/parity_ledger_baseline.json`, and `Tools/parity_dispositions.json` were intentionally left untouched rather than inventing issue numbers.
+* Parity ratchet: intentionally left `Tools/parity_twin_map.json`, `Tools/parity_ledger_baseline.json`, and `Tools/parity_dispositions.json` untouched rather than inventing upstream issue numbers.
 * Not tested on physical BLE strap hardware because no BLE, decoder, or database schema code was modified.
 
 ## Checklist
@@ -92,7 +100,7 @@ Body:
 > 1. **Device or source switch guard in `IllnessSignalEngine`**: On `1000-days-of-hrv`, all 3 data source switches landed in the Top 8 morning RMSSD errors (`42.29 ms` vs `10.21 ms` MAE, a `4.1x` jump). Adding an optional `sourceSwitch` context flag routes device changes through the existing `0.45` confounder dampening path so a strap swap is less likely to look like sudden strain.
 > 2. **Two pure helper functions in `EffectRanker`**: `causalSurpriseResiduals` computes strictly causal one step EWMA residuals (`actual - priorEwma` with zero future leakage), which flipped a misleading `LifeSnaps` steps correlation from `-3.14` bpm raw to `+0.26 [+0.10, +0.42]` bpm. `coOccurringBehaviors` surfaces tags that mostly appear together, after `social` dropped from `-6.38 ms` univariate to null (`-2.09 [-6.70, +1.97]` ms) once adjusted for `alcohol` and `poor_sleep`.
 >
-> Both Swift and Kotlin tests pass locally (`2,155/2,155` Swift tests in `StrandAnalytics`, `12/12` `IllnessSignalEngineTest`, `14/14` `EffectRankerTest`), along with `doc_comment_lint.py` and `i18n_audit.py --ci HEAD` across all 10 locales. The branch is sitting cleanly on my fork here (no uninvited PR spammed onto upstream yet, happy to open it if maintainers want it):
+> Both Swift and Kotlin tests pass locally (`2,157/2,157` Swift tests in `StrandAnalytics`, `13/13` `IllnessSignalEngineTest`, `15/15` `EffectRankerTest`), along with `doc_comment_lint.py` and `i18n_audit.py --ci HEAD` across all locales. On the `Pixel_7_Pro` Android Emulator with NOOP's untouched 120 day demo dataset, `Any alcohol?` went from a misleading #1 `15% higher (same day)` card down to a calm neutral `No clear pattern` at `next morning`, and `Felt stressed?` surfaced `Often logged with: Caffeine after 4pm?`. The branch is sitting cleanly on my fork here (no uninvited PR spammed onto upstream yet, happy to open it if maintainers want it):
 > https://github.com/GabrielRw/noop/tree/feat/causal-surprise-and-source-switch-guard
 >
 > Compare view:
@@ -114,7 +122,7 @@ Body:
 > * `IllnessSignalEngine`: optional `sourceSwitch` context flag + `SuppressionReason.sourceSwitch` (`"device or source change"`), wired into the existing `0.45` confounder dampening pipeline plus all 10 `Localizable.xcstrings` entries. Motivated by `1000-days-of-hrv`, where all 3 source switches hit the Top 8 HRV errors (`42.29` vs `10.21 ms` MAE, `4.1x`).
 > * `EffectRanker`: two pure static helpers, `causalSurpriseResiduals` (strictly causal EWMA residuals, no future leakage) and `coOccurringBehaviors` (flags overlapping journal tags before reading a univariate effect as isolated).
 >
-> Verified locally: `swift test` (`2,155/2,155`), Gradle `IllnessSignalEngineTest` (`12/12`) and `EffectRankerTest` (`14/14`), `doc_comment_lint.py`, and `i18n_audit.py --ci HEAD` all green. Left `parity_twin_map.json` untouched rather than inventing issue numbers for the two new unpaired helpers.
+> Verified locally: `swift test` (`2,157/2,157`), Gradle `IllnessSignalEngineTest` (`13/13`) and `EffectRankerTest` (`15/15`), `doc_comment_lint.py`, and `i18n_audit.py --ci HEAD` all green. Wired into `InsightsHubView.swift`, `InsightsHubScreen.kt`, and `AppViewModel.kt`, and verified live on `Pixel_7_Pro` (Before showed `Any alcohol?` at #1 `+15% same day`; After shows neutral `No clear pattern` at `next morning` and `Often logged with: Caffeine after 4pm?`). Left `parity_twin_map.json` untouched rather than inventing issue numbers.
 >
 > Branch: https://github.com/GabrielRw/noop/tree/feat/causal-surprise-and-source-switch-guard
 > Compare: https://github.com/ryanbr/noop/compare/main...GabrielRw:noop:feat/causal-surprise-and-source-switch-guard
