@@ -37,12 +37,11 @@ autonomic-app
 
 ![Autonomic Studio Local Web App](assets/autonomic_studio.png)
 
-Open `http://127.0.0.1:8765` to explore three interactive workflows on either the built in 60 day synthetic athlete demo or your own wearable CSV or JSON export:
+Open `http://127.0.0.1:8765` for a calm two view interface backed by a single **Connect Data** drawer:
 
-* **Blind Morning Check In:** generates a causal bedtime cutoff forecast (raw space `Timestral-5M`, causal past covariates on HRV targets, adaptive shrinkage toward `med7`, and device source switch warnings) locked behind a 1 to 5 subjective energy rating gate before revealing the 80% prediction interval.
-* **History Repair:** fills interior missing HRV or resting HR gaps with bidirectional uncertainty bands, simulates 5 day gap benchmarks, and exports a CSV with explicit `is_imputed` flags.
-* **Episode Review:** detects contiguous recovery dips strictly from causal 28 day median z scores.
-* **Honest Journal:** auto detects Garmin GDPR JSON/CSV, Whoop `physiological_cycles.csv`, and Whoop `journal_entries.csv` exports (plus optional Whoop OAuth2 API v2 helpers and `garminconnect` local sync). Computes dual channel raw space surprise associations (HRV, RHR 95% CIs, Day 1 onset and frozen episode baselines, composite strain, and joint OLS co occurrence adjustment), and retrieves similar past recovery episodes via `win28` `timestral-ops` 4 stat embeddings (or a 6D z score cosine fallback) labeled strictly as exploratory historical context.
+* **Today:** blind morning check in (causal bedtime cutoff forecast in raw space with adaptive shrinkage toward `med7`, device source switch warnings, and a 1 to 5 subjective rating gate before revealing the 80% interval), a quick 1 tap daily tag bar, and a 30 day recovery trajectory chart.
+* **Insights:** Personal Impact Board (dual channel HRV and RHR surprise estimates with 95% bootstrap CIs, Frozen episode baselines, and joint OLS co occurrence adjustment) with three collapsible secondary panels for **Similar Past Episodes** (exploratory historical context only via `win28` `timestral-ops` 4 stat embeddings or 6D z score cosine fallback), **History Gap Repair** (bidirectional uncertainty bands with CSV export), and **Contiguous Episode Scan** (causal 28 day median z score dips).
+* **Connect Data drawer:** auto detects macOS NOOP (`ryanbr/noop`) local SQLite storage (`whoop.sqlite`, read only `?mode=ro`), exposes a built in **NOOP Push Protocol v1.0 receiver** (`/api/noop/push`, supporting Android and iOS `replace_window` NDJSON batches with bearer auth, bounded gzip decoding, idempotency, and atomic window replacement), and accepts unified `.csv`, `.json`, `.sqlite`, and `.db` uploads for Garmin, Whoop, and NOOP backups.
 
 ![Autonomic Studio Honest Journal](assets/honest_journal.png)
 
@@ -52,10 +51,11 @@ For a minimalist 5 second morning terminal workflow:
 autonomic-checkin --demo
 ```
 
-For technical integration patterns and compliance guardrails, see [docs/integrations.md](docs/integrations.md).
+For technical integration patterns and compliance guardrails, see [docs/integrations.md](docs/integrations.md). For our companion and upstream analytics proposal for `ryanbr/noop`, see [docs/noop_proposal.md](docs/noop_proposal.md).
 
 ## Reports & Artifacts
 
+* [docs/noop_proposal.md](docs/noop_proposal.md): ready to share proposal for `ryanbr/noop` covering external Push Protocol v1.0 integration and four deterministic `StrandAnalytics` upgrades.
 * [docs/research_findings.md](docs/research_findings.md): verified Tier 1 forecasting, Honest Journal, device provenance, and episode retrieval upgrades alongside Tier 2 directional findings and honest nulls.
 * [reports/decision_summary.md](reports/decision_summary.md): executive verdicts, recommendations, and limitations across all 4 tracks.
 * [reports/dataset_audit.md](reports/dataset_audit.md): SHA256 verification of all 966 lightweight `BUT CGM` CSVs, joint coverage funnel, dinner timing, and dataset comparison.
