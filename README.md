@@ -39,10 +39,10 @@ autonomic-app
 
 Open `http://127.0.0.1:8765` to explore three interactive workflows on either the built in 60 day synthetic athlete demo or your own wearable CSV or JSON export:
 
-* **Blind Morning Check In:** generates a causal bedtime cutoff forecast locked behind a 1 to 5 subjective energy rating gate before revealing the 80% prediction interval.
+* **Blind Morning Check In:** generates a causal bedtime cutoff forecast (raw space `Timestral-5M`, causal past covariates on HRV targets, adaptive shrinkage toward `med7`, and device source switch warnings) locked behind a 1 to 5 subjective energy rating gate before revealing the 80% prediction interval.
 * **History Repair:** fills interior missing HRV or resting HR gaps with bidirectional uncertainty bands, simulates 5 day gap benchmarks, and exports a CSV with explicit `is_imputed` flags.
 * **Episode Review:** detects contiguous recovery dips strictly from causal 28 day median z scores.
-* **Honest Journal:** auto detects Garmin GDPR JSON/CSV, Whoop `physiological_cycles.csv`, and Whoop `journal_entries.csv` exports (plus optional Whoop OAuth2 API v2 helpers and `garminconnect` local sync). Computes trend adjusted `Timestral-5M` forecast surprise associations with 95% bootstrap confidence intervals and co occurrence warnings, and retrieves similar past recovery episodes via frozen `timestral-ops` embeddings.
+* **Honest Journal:** auto detects Garmin GDPR JSON/CSV, Whoop `physiological_cycles.csv`, and Whoop `journal_entries.csv` exports (plus optional Whoop OAuth2 API v2 helpers and `garminconnect` local sync). Computes dual channel raw space surprise associations (HRV, RHR 95% CIs, Day 1 onset and frozen episode baselines, composite strain, and joint OLS co occurrence adjustment), and retrieves similar past recovery episodes via `win28` `timestral-ops` 4 stat embeddings (or a 6D z score cosine fallback) labeled strictly as exploratory historical context.
 
 ![Autonomic Studio Honest Journal](assets/honest_journal.png)
 
@@ -56,6 +56,7 @@ For technical integration patterns and compliance guardrails, see [docs/integrat
 
 ## Reports & Artifacts
 
+* [docs/research_findings.md](docs/research_findings.md): verified Tier 1 forecasting, Honest Journal, device provenance, and episode retrieval upgrades alongside Tier 2 directional findings and honest nulls.
 * [reports/decision_summary.md](reports/decision_summary.md): executive verdicts, recommendations, and limitations across all 4 tracks.
 * [reports/dataset_audit.md](reports/dataset_audit.md): SHA256 verification of all 966 lightweight `BUT CGM` CSVs, joint coverage funnel, dinner timing, and dataset comparison.
 * [reports/ecg_audit_report.md](reports/ecg_audit_report.md): raw 1,000 Hz ECG spot audit across 3 contrasting nights.

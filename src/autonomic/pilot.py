@@ -1,11 +1,12 @@
-"""Local-first personal pilot engine for open source wearable recovery forecasting.
+"""Local first personal pilot engine for open source wearable recovery forecasting.
 
 Features:
-- Parsers for generic wearable CSV exports and Gadgetbridge/Garmin JSON exports.
-- Bedtime-relative evening cutoff calculation (strictly causal from past sleep onsets).
-- Silent evening forecast generator using Timestral-5M (log space for RMSSD, native NaN
-  handling) plus EWMA7 reference, with automatic cold-start shrinkage for nights 0 to 6.
-- Append-only local JSONL store enforcing:
+* Parsers for generic wearable CSV exports and Gadgetbridge/Garmin JSON exports.
+* Bedtime relative evening cutoff calculation (strictly causal from past sleep onsets).
+* Silent evening forecast generator using Timestral-5M (raw space default, causal past
+  covariates for noisy HRV targets, optional Chronos-Bolt-Mini 0.70/0.30 quantile blend,
+  causal adaptive shrinkage toward med7, and device provenance switch detection).
+* Append only local JSONL store enforcing:
     1. Immutable forecast records (no overwrite for the same target date).
     2. Morning 1 to 5 subjective readiness rating gate BEFORE revealing the forecast.
     3. Straightforward full local deletion via `purge_all()`.
@@ -24,7 +25,95 @@ import numpy as np
 import pandas as pd
 
 MODEL_VERSION_TIMESTRAL = "mistralai/Timestral-5M@bdd20cfc15a3"
+MODEL_VERSION_ENSEMBLE = "timestral_5m_070_chronos_bolt_mini_030"
 MODEL_VERSION_COLD_START = "cold_start_shrinkage_v1"
+
+HRV_PAST_COVARIATE_COLS = (
+    "resting_hr",
+    "nremhr",
+    "steps",
+    "sleep_duration",
+    "very_active_minutes",
+    "sleep_efficiency",
+    "workout_dur_min",
+)
+
+
+def blend_quantile_forecasts(
+    ts_q: tuple[float, float, float],
+    cb_q: tuple[float, float, float],
+    ts_weight: float = 0.70,
+) -> tuple[float, float, float]:
+    """Blend (p10, p50, p90) quantile triplets from Timestral and Chronos Bolt Mini."""
+    cb_weight = 1.0 - ts_weight
+    return (
+        ts_weight * ts_q[0] + cb_weight * cb_q[0],
+        ts_weight * ts_q[1] + cb_weight * cb_q[1],
+        ts_weight * ts_q[2] + cb_weight * cb_q[2],
+    )
+
+
+def _detect_source_switch(past: pd.DataFrame) -> bool:
+    """Return True if rec_source or source changed across the last two non null entries."""
+    for col in ("rec_source", "source"):
+        if col not in past.columns:
+            continue
+        vals: list[str] = []
+        for raw in past[col].tolist():
+            if raw is None or (isinstance(raw, float) and not np.isfinite(raw)):
+                continue
+            s = str(raw).strip().lower()
+            if s in ("", "none", "nan", "nat"):
+                continue
+            vals.append(s)
+        if len(vals) >= 2 and vals[-1] != vals[-2]:
+            return True
+    return False
+
+
+def _assemble_past_covariates(
+    past: pd.DataFrame,
+    daily_idx: pd.DatetimeIndex,
+    context_len: int,
+    min_finite: int = 7,
+) -> np.ndarray | None:
+    """Build strictly causal (1, K, context_len) past covariates aligned to daily_idx."""
+    if past.empty or len(daily_idx) == 0:
+        return None
+    dates_norm = pd.to_datetime(past["date"]).dt.normalize()
+    arrays: list[np.ndarray] = []
+    for col in HRV_PAST_COVARIATE_COLS:
+        if col not in past.columns:
+            continue
+        c_vals = pd.to_numeric(past[col], errors="coerce").to_numpy(dtype=float)
+        ser = pd.Series(c_vals, index=dates_norm).groupby(level=0).last().reindex(daily_idx)
+        arr = ser.to_numpy(dtype=float)[-context_len:]
+        if int(np.sum(np.isfinite(arr))) >= min_finite:
+            arrays.append(arr)
+    if not arrays:
+        return None
+    return np.stack(arrays, axis=0)[np.newaxis, :, :]
+
+
+def _apply_causal_adaptive_shrinkage(
+    v10: float,
+    v50: float,
+    v90: float,
+    ctx: np.ndarray,
+    age_last: int | None,
+) -> tuple[float, float, float]:
+    """Shrink median toward recent med7 on sparse or post gap contexts while preserving width."""
+    n_valid_ctx = int(np.sum(np.isfinite(ctx)))
+    recent7 = ctx[-7:]
+    fin7 = recent7[np.isfinite(recent7)]
+    if len(fin7) == 0:
+        return v10, v50, v90
+    med7 = float(np.median(fin7))
+    age_factor = 0.7 if (age_last is not None and age_last >= 2) else 1.0
+    w = (n_valid_ctx / (n_valid_ctx + 10.0)) * age_factor
+    v50_shrunk = w * v50 + (1.0 - w) * med7
+    delta = v50_shrunk - v50
+    return v10 + delta, v50_shrunk, v90 + delta
 
 
 @dataclass(frozen=True)
@@ -37,7 +126,7 @@ class ForecastRecord:
     created_at_utc: str
     target_metric: str  # e.g. 'night_rmssd' or 'resting_hr'
     model_version: str
-    mode: str  # 'timestral_5m' or 'cold_start'
+    mode: str  # 'timestral_5m', 'timestral_chronos_ensemble', or 'cold_start'
     p10: float | None
     p50: float
     p90: float | None
@@ -47,6 +136,7 @@ class ForecastRecord:
     missing_fields: list[str]
     sync_state: str
     revealed: bool = False
+    source_switch_detected: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -210,6 +300,9 @@ def forecast_recovery_evening(
     context_len: int = 56,
     lead_hours: float = 2.0,
     sync_state: str = "synced",
+    use_log: bool = False,
+    chronos_pipeline: Any | None = None,
+    apply_adaptive_shrinkage: bool = True,
 ) -> ForecastRecord:
     """Generate a single immutable evening forecast strictly from rows with date < target_date."""
     t_date = pd.Timestamp(target_date).normalize()
@@ -218,9 +311,14 @@ def forecast_recovery_evening(
 
     cutoff_ts = compute_bedtime_cutoff(past, as_of_date=t_date, lead_hours=lead_hours)
     missing_fields: list[str] = []
+    source_switch_detected = _detect_source_switch(past)
+    if source_switch_detected:
+        missing_fields.append("source_switch")
 
+    daily_idx = pd.DatetimeIndex([])
     if target_metric not in past.columns:
-        valid_vals = np.array([], dtype=float)
+        arr = np.array([], dtype=float)
+        valid_vals = arr
         age_last: int | None = None
         ewma7: float | None = None
         missing_fields.append(target_metric)
@@ -228,9 +326,9 @@ def forecast_recovery_evening(
         # Build consecutive daily calendar ending strictly at t_date - 1
         y_col = pd.to_numeric(past[target_metric], errors="coerce")
         if len(past) > 0:
-            idx = pd.date_range(past["date"].min(), t_date - timedelta(days=1), freq="D")
+            daily_idx = pd.date_range(past["date"].min(), t_date - timedelta(days=1), freq="D")
             s = pd.Series(y_col.to_numpy(dtype=float), index=pd.to_datetime(past["date"]).dt.normalize())
-            s = s.groupby(level=0).last().reindex(idx)
+            s = s.groupby(level=0).last().reindex(daily_idx)
             valid_idx = s.dropna().index
             if len(valid_idx) > 0:
                 age_last = int((t_date - valid_idx[-1]).days)
@@ -252,27 +350,65 @@ def forecast_recovery_evening(
     if prior_n == 0 or (age_last is not None and age_last > 3):
         missing_fields.append("recent_target_obs")
 
-    use_log = "rmssd" in target_metric.lower() or "hrv" in target_metric.lower()
+    is_hrv = "rmssd" in target_metric.lower() or "hrv" in target_metric.lower()
 
     if prior_n >= 7 and forecaster is not None:
         ctx = arr[-context_len:].copy()
         work_ctx = np.log(np.where(ctx > 0, ctx, np.nan)) if use_log else ctx
-        fc = forecaster.forecast(work_ctx, prediction_length=1)
+        # Enable causal past covariates strictly on noisy HRV targets; keep resting_hr univariate.
+        past_cov = (
+            _assemble_past_covariates(past, daily_idx, context_len=context_len)
+            if (is_hrv and len(daily_idx) > 0)
+            else None
+        )
+        fc_input = np.asarray(work_ctx, dtype=float).reshape(1, -1) if past_cov is not None else work_ctx
+        if past_cov is not None:
+            try:
+                fc = forecaster.forecast(fc_input, prediction_length=1, past_covariates=past_cov)
+            except TypeError:
+                fc = forecaster.forecast(work_ctx, prediction_length=1)
+        else:
+            fc = forecaster.forecast(work_ctx, prediction_length=1)
+
         q_levels = [float(x) for x in fc.quantile_levels]
-        q_arr = np.asarray(fc.quantiles).reshape(-1, len(q_levels))[0]
+        q_arr = np.asarray(fc.quantiles, dtype=float).reshape(-1, len(q_levels))[0]
         i10 = int(np.argmin([abs(lv - 0.1) for lv in q_levels]))
         i50 = int(np.argmin([abs(lv - 0.5) for lv in q_levels]))
         i90 = int(np.argmin([abs(lv - 0.9) for lv in q_levels]))
         v10, v50, v90 = float(q_arr[i10]), float(q_arr[i50]), float(q_arr[i90])
         if use_log:
             v10, v50, v90 = float(np.exp(v10)), float(np.exp(v50)), float(np.exp(v90))
-        p10, p50, p90 = round(v10, 3), round(v50, 3), round(v90, 3)
+
         mode = "timestral_5m"
         model_version = MODEL_VERSION_TIMESTRAL
+
+        if chronos_pipeline is not None:
+            import torch
+
+            ctx_t = torch.tensor(ctx, dtype=torch.float32).unsqueeze(0)
+            with torch.inference_mode():
+                cb_q, _ = chronos_pipeline.predict_quantiles(
+                    ctx_t,
+                    prediction_length=1,
+                    quantile_levels=[0.1, 0.5, 0.9],
+                )
+            cb_arr = np.asarray(cb_q, dtype=float).reshape(-1, 3)[0]
+            v10, v50, v90 = blend_quantile_forecasts(
+                (v10, v50, v90),
+                (float(cb_arr[0]), float(cb_arr[1]), float(cb_arr[2])),
+                ts_weight=0.70,
+            )
+            mode = "timestral_chronos_ensemble"
+            model_version = MODEL_VERSION_ENSEMBLE
+
+        if apply_adaptive_shrinkage:
+            v10, v50, v90 = _apply_causal_adaptive_shrinkage(v10, v50, v90, ctx, age_last)
+
+        p10, p50, p90 = round(v10, 3), round(v50, 3), round(v90, 3)
     else:
-        # Cold-start shrinkage: blend personal median (if any), daytime physiology, and prior
+        # Cold start shrinkage: blend personal median (if any), daytime physiology, and prior
         if cold_start_pop_prior is None:
-            cold_start_pop_prior = 54.0 if use_log else 56.0
+            cold_start_pop_prior = 54.0 if is_hrv else 56.0
         if prior_n > 0:
             personal_med = float(np.median(valid_vals))
             w_personal = prior_n / (prior_n + 2.0)
@@ -307,6 +443,7 @@ def forecast_recovery_evening(
         missing_fields=sorted(set(missing_fields)),
         sync_state=sync_state,
         revealed=False,
+        source_switch_detected=source_switch_detected,
     )
 
 
