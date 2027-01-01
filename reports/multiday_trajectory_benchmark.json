@@ -1,0 +1,603 @@
+{
+  "benchmark_date": "2027-01-01",
+  "timestral_loaded": true,
+  "holdout_touched": false,
+  "horizon": 5,
+  "series": {
+    "whoop4_user_69_7e79_night_rmssd": {
+      "n_origins": 278,
+      "n_post_dip_origins": 42,
+      "timestral_batch_ms": 150.1,
+      "overall": [
+        {
+          "h": 1,
+          "n": 273,
+          "ewma7_mae": 21.781,
+          "ewma7_cov80": 0.777,
+          "ewma7_winkler80": 103.392,
+          "med7_mae": 22.432,
+          "timestral_mae": 21.429,
+          "timestral_cov80": 0.78,
+          "timestral_winkler80": 103.235
+        },
+        {
+          "h": 2,
+          "n": 273,
+          "ewma7_mae": 22.21,
+          "ewma7_cov80": 0.879,
+          "ewma7_winkler80": 114.371,
+          "med7_mae": 22.438,
+          "timestral_mae": 21.516,
+          "timestral_cov80": 0.784,
+          "timestral_winkler80": 105.86
+        },
+        {
+          "h": 3,
+          "n": 273,
+          "ewma7_mae": 22.131,
+          "ewma7_cov80": 0.945,
+          "ewma7_winkler80": 126.37,
+          "med7_mae": 21.855,
+          "timestral_mae": 21.544,
+          "timestral_cov80": 0.795,
+          "timestral_winkler80": 104.271
+        },
+        {
+          "h": 4,
+          "n": 273,
+          "ewma7_mae": 21.832,
+          "ewma7_cov80": 0.967,
+          "ewma7_winkler80": 141.254,
+          "med7_mae": 21.848,
+          "timestral_mae": 21.303,
+          "timestral_cov80": 0.802,
+          "timestral_winkler80": 103.039
+        },
+        {
+          "h": 5,
+          "n": 273,
+          "ewma7_mae": 22.108,
+          "ewma7_cov80": 0.967,
+          "ewma7_winkler80": 156.616,
+          "med7_mae": 22.5,
+          "timestral_mae": 21.35,
+          "timestral_cov80": 0.788,
+          "timestral_winkler80": 104.946
+        }
+      ],
+      "post_dip_bounce_back": [
+        {
+          "h": 1,
+          "n": 42,
+          "ewma7_mae": 25.455,
+          "ewma7_cov80": 0.667,
+          "ewma7_winkler80": 118.063,
+          "med7_mae": 26.012,
+          "timestral_mae": 24.952,
+          "timestral_cov80": 0.81,
+          "timestral_winkler80": 117.56
+        },
+        {
+          "h": 2,
+          "n": 42,
+          "ewma7_mae": 25.776,
+          "ewma7_cov80": 0.881,
+          "ewma7_winkler80": 121.002,
+          "med7_mae": 25.274,
+          "timestral_mae": 23.099,
+          "timestral_cov80": 0.857,
+          "timestral_winkler80": 115.359
+        },
+        {
+          "h": 3,
+          "n": 42,
+          "ewma7_mae": 23.879,
+          "ewma7_cov80": 0.952,
+          "ewma7_winkler80": 116.897,
+          "med7_mae": 22.131,
+          "timestral_mae": 22.384,
+          "timestral_cov80": 0.81,
+          "timestral_winkler80": 108.91
+        },
+        {
+          "h": 4,
+          "n": 42,
+          "ewma7_mae": 28.117,
+          "ewma7_cov80": 0.905,
+          "ewma7_winkler80": 142.343,
+          "med7_mae": 27.012,
+          "timestral_mae": 25.377,
+          "timestral_cov80": 0.738,
+          "timestral_winkler80": 119.233
+        },
+        {
+          "h": 5,
+          "n": 42,
+          "ewma7_mae": 21.287,
+          "ewma7_cov80": 0.952,
+          "ewma7_winkler80": 155.23,
+          "med7_mae": 19.155,
+          "timestral_mae": 19.603,
+          "timestral_cov80": 0.833,
+          "timestral_winkler80": 105.21
+        }
+      ]
+    },
+    "whoop4_user_69_7e79_resting_hr": {
+      "n_origins": 278,
+      "n_post_dip_origins": 43,
+      "timestral_batch_ms": 215.2,
+      "overall": [
+        {
+          "h": 1,
+          "n": 273,
+          "ewma7_mae": 5.516,
+          "ewma7_cov80": 0.784,
+          "ewma7_winkler80": 27.179,
+          "med7_mae": 5.736,
+          "timestral_mae": 5.372,
+          "timestral_cov80": 0.795,
+          "timestral_winkler80": 26.4
+        },
+        {
+          "h": 2,
+          "n": 273,
+          "ewma7_mae": 5.698,
+          "ewma7_cov80": 0.905,
+          "ewma7_winkler80": 30.469,
+          "med7_mae": 5.701,
+          "timestral_mae": 5.412,
+          "timestral_cov80": 0.795,
+          "timestral_winkler80": 26.886
+        },
+        {
+          "h": 3,
+          "n": 273,
+          "ewma7_mae": 5.701,
+          "ewma7_cov80": 0.93,
+          "ewma7_winkler80": 33.949,
+          "med7_mae": 5.723,
+          "timestral_mae": 5.436,
+          "timestral_cov80": 0.817,
+          "timestral_winkler80": 26.895
+        },
+        {
+          "h": 4,
+          "n": 273,
+          "ewma7_mae": 5.854,
+          "ewma7_cov80": 0.963,
+          "ewma7_winkler80": 37.611,
+          "med7_mae": 5.786,
+          "timestral_mae": 5.507,
+          "timestral_cov80": 0.81,
+          "timestral_winkler80": 26.718
+        },
+        {
+          "h": 5,
+          "n": 273,
+          "ewma7_mae": 5.914,
+          "ewma7_cov80": 0.974,
+          "ewma7_winkler80": 41.362,
+          "med7_mae": 5.822,
+          "timestral_mae": 5.477,
+          "timestral_cov80": 0.806,
+          "timestral_winkler80": 26.944
+        }
+      ],
+      "post_dip_bounce_back": [
+        {
+          "h": 1,
+          "n": 43,
+          "ewma7_mae": 6.54,
+          "ewma7_cov80": 0.581,
+          "ewma7_winkler80": 30.072,
+          "med7_mae": 6.488,
+          "timestral_mae": 6.347,
+          "timestral_cov80": 0.791,
+          "timestral_winkler80": 30.717
+        },
+        {
+          "h": 2,
+          "n": 43,
+          "ewma7_mae": 4.826,
+          "ewma7_cov80": 0.977,
+          "ewma7_winkler80": 24.936,
+          "med7_mae": 4.884,
+          "timestral_mae": 4.434,
+          "timestral_cov80": 0.907,
+          "timestral_winkler80": 20.667
+        },
+        {
+          "h": 3,
+          "n": 42,
+          "ewma7_mae": 5.867,
+          "ewma7_cov80": 0.929,
+          "ewma7_winkler80": 32.727,
+          "med7_mae": 5.952,
+          "timestral_mae": 5.806,
+          "timestral_cov80": 0.857,
+          "timestral_winkler80": 28.625
+        },
+        {
+          "h": 4,
+          "n": 43,
+          "ewma7_mae": 8.404,
+          "ewma7_cov80": 0.907,
+          "ewma7_winkler80": 41.845,
+          "med7_mae": 7.395,
+          "timestral_mae": 6.846,
+          "timestral_cov80": 0.791,
+          "timestral_winkler80": 35.995
+        },
+        {
+          "h": 5,
+          "n": 43,
+          "ewma7_mae": 6.198,
+          "ewma7_cov80": 0.977,
+          "ewma7_winkler80": 41.054,
+          "med7_mae": 5.419,
+          "timestral_mae": 5.153,
+          "timestral_cov80": 0.814,
+          "timestral_winkler80": 26.562
+        }
+      ]
+    },
+    "whoop5_user_0002_1aad_night_rmssd": {
+      "n_origins": 62,
+      "n_post_dip_origins": 15,
+      "timestral_batch_ms": 39.3,
+      "overall": [
+        {
+          "h": 1,
+          "n": 60,
+          "ewma7_mae": 8.829,
+          "ewma7_cov80": 0.833,
+          "ewma7_winkler80": 46.812,
+          "med7_mae": 8.3,
+          "timestral_mae": 9.087,
+          "timestral_cov80": 0.767,
+          "timestral_winkler80": 46.535
+        },
+        {
+          "h": 2,
+          "n": 60,
+          "ewma7_mae": 8.427,
+          "ewma7_cov80": 0.917,
+          "ewma7_winkler80": 49.249,
+          "med7_mae": 7.967,
+          "timestral_mae": 8.783,
+          "timestral_cov80": 0.8,
+          "timestral_winkler80": 42.247
+        },
+        {
+          "h": 3,
+          "n": 60,
+          "ewma7_mae": 8.28,
+          "ewma7_cov80": 0.95,
+          "ewma7_winkler80": 56.446,
+          "med7_mae": 7.7,
+          "timestral_mae": 8.645,
+          "timestral_cov80": 0.833,
+          "timestral_winkler80": 43.04
+        },
+        {
+          "h": 4,
+          "n": 60,
+          "ewma7_mae": 8.166,
+          "ewma7_cov80": 0.967,
+          "ewma7_winkler80": 62.969,
+          "med7_mae": 8.167,
+          "timestral_mae": 8.393,
+          "timestral_cov80": 0.833,
+          "timestral_winkler80": 41.278
+        },
+        {
+          "h": 5,
+          "n": 60,
+          "ewma7_mae": 8.363,
+          "ewma7_cov80": 1.0,
+          "ewma7_winkler80": 70.04,
+          "med7_mae": 8.167,
+          "timestral_mae": 8.954,
+          "timestral_cov80": 0.817,
+          "timestral_winkler80": 41.638
+        }
+      ],
+      "post_dip_bounce_back": [
+        {
+          "h": 1,
+          "n": 13,
+          "ewma7_mae": 9.644,
+          "ewma7_cov80": 0.769,
+          "ewma7_winkler80": 45.671,
+          "med7_mae": 9.615,
+          "timestral_mae": 11.126,
+          "timestral_cov80": 0.769,
+          "timestral_winkler80": 52.488
+        },
+        {
+          "h": 2,
+          "n": 14,
+          "ewma7_mae": 8.593,
+          "ewma7_cov80": 0.929,
+          "ewma7_winkler80": 42.284,
+          "med7_mae": 8.357,
+          "timestral_mae": 9.496,
+          "timestral_cov80": 0.786,
+          "timestral_winkler80": 40.723
+        },
+        {
+          "h": 3,
+          "n": 14,
+          "ewma7_mae": 7.484,
+          "ewma7_cov80": 0.929,
+          "ewma7_winkler80": 55.18,
+          "med7_mae": 8.0,
+          "timestral_mae": 8.616,
+          "timestral_cov80": 0.929,
+          "timestral_winkler80": 41.184
+        },
+        {
+          "h": 4,
+          "n": 13,
+          "ewma7_mae": 9.002,
+          "ewma7_cov80": 1.0,
+          "ewma7_winkler80": 61.362,
+          "med7_mae": 9.385,
+          "timestral_mae": 9.35,
+          "timestral_cov80": 0.846,
+          "timestral_winkler80": 41.634
+        },
+        {
+          "h": 5,
+          "n": 14,
+          "ewma7_mae": 5.417,
+          "ewma7_cov80": 1.0,
+          "ewma7_winkler80": 66.634,
+          "med7_mae": 5.857,
+          "timestral_mae": 6.953,
+          "timestral_cov80": 0.929,
+          "timestral_winkler80": 39.578
+        }
+      ]
+    },
+    "polar_dev_val_night_rmssd": {
+      "n_origins": 710,
+      "n_post_dip_origins": 143,
+      "timestral_batch_ms": 332.0,
+      "overall": [
+        {
+          "h": 1,
+          "n": 671,
+          "ewma7_mae": 4.855,
+          "ewma7_cov80": 0.788,
+          "ewma7_winkler80": 22.851,
+          "med7_mae": 5.117,
+          "timestral_mae": 4.881,
+          "timestral_cov80": 0.76,
+          "timestral_winkler80": 22.538
+        },
+        {
+          "h": 2,
+          "n": 671,
+          "ewma7_mae": 5.127,
+          "ewma7_cov80": 0.899,
+          "ewma7_winkler80": 25.491,
+          "med7_mae": 5.294,
+          "timestral_mae": 5.091,
+          "timestral_cov80": 0.776,
+          "timestral_winkler80": 23.227
+        },
+        {
+          "h": 3,
+          "n": 671,
+          "ewma7_mae": 5.29,
+          "ewma7_cov80": 0.939,
+          "ewma7_winkler80": 28.869,
+          "med7_mae": 5.42,
+          "timestral_mae": 5.228,
+          "timestral_cov80": 0.775,
+          "timestral_winkler80": 23.571
+        },
+        {
+          "h": 4,
+          "n": 671,
+          "ewma7_mae": 5.45,
+          "ewma7_cov80": 0.966,
+          "ewma7_winkler80": 32.212,
+          "med7_mae": 5.524,
+          "timestral_mae": 5.381,
+          "timestral_cov80": 0.766,
+          "timestral_winkler80": 24.093
+        },
+        {
+          "h": 5,
+          "n": 670,
+          "ewma7_mae": 5.506,
+          "ewma7_cov80": 0.982,
+          "ewma7_winkler80": 35.5,
+          "med7_mae": 5.594,
+          "timestral_mae": 5.464,
+          "timestral_cov80": 0.773,
+          "timestral_winkler80": 24.73
+        }
+      ],
+      "post_dip_bounce_back": [
+        {
+          "h": 1,
+          "n": 130,
+          "ewma7_mae": 4.313,
+          "ewma7_cov80": 0.8,
+          "ewma7_winkler80": 21.419,
+          "med7_mae": 4.827,
+          "timestral_mae": 4.457,
+          "timestral_cov80": 0.808,
+          "timestral_winkler80": 21.479
+        },
+        {
+          "h": 2,
+          "n": 133,
+          "ewma7_mae": 4.913,
+          "ewma7_cov80": 0.895,
+          "ewma7_winkler80": 24.658,
+          "med7_mae": 5.162,
+          "timestral_mae": 5.053,
+          "timestral_cov80": 0.797,
+          "timestral_winkler80": 23.329
+        },
+        {
+          "h": 3,
+          "n": 132,
+          "ewma7_mae": 5.108,
+          "ewma7_cov80": 0.902,
+          "ewma7_winkler80": 28.902,
+          "med7_mae": 5.383,
+          "timestral_mae": 5.295,
+          "timestral_cov80": 0.773,
+          "timestral_winkler80": 25.073
+        },
+        {
+          "h": 4,
+          "n": 132,
+          "ewma7_mae": 5.778,
+          "ewma7_cov80": 0.977,
+          "ewma7_winkler80": 30.307,
+          "med7_mae": 5.905,
+          "timestral_mae": 5.572,
+          "timestral_cov80": 0.758,
+          "timestral_winkler80": 24.041
+        },
+        {
+          "h": 5,
+          "n": 131,
+          "ewma7_mae": 5.284,
+          "ewma7_cov80": 0.969,
+          "ewma7_winkler80": 34.081,
+          "med7_mae": 5.401,
+          "timestral_mae": 5.096,
+          "timestral_cov80": 0.87,
+          "timestral_winkler80": 22.43
+        }
+      ]
+    },
+    "polar_dev_val_rmssd": {
+      "n_origins": 827,
+      "n_post_dip_origins": 140,
+      "timestral_batch_ms": 352.3,
+      "overall": [
+        {
+          "h": 1,
+          "n": 780,
+          "ewma7_mae": 10.349,
+          "ewma7_cov80": 0.776,
+          "ewma7_winkler80": 46.631,
+          "med7_mae": 10.808,
+          "timestral_mae": 10.291,
+          "timestral_cov80": 0.776,
+          "timestral_winkler80": 45.143
+        },
+        {
+          "h": 2,
+          "n": 780,
+          "ewma7_mae": 10.849,
+          "ewma7_cov80": 0.895,
+          "ewma7_winkler80": 52.373,
+          "med7_mae": 11.3,
+          "timestral_mae": 10.76,
+          "timestral_cov80": 0.782,
+          "timestral_winkler80": 48.396
+        },
+        {
+          "h": 3,
+          "n": 780,
+          "ewma7_mae": 11.109,
+          "ewma7_cov80": 0.949,
+          "ewma7_winkler80": 59.25,
+          "med7_mae": 11.583,
+          "timestral_mae": 11.045,
+          "timestral_cov80": 0.777,
+          "timestral_winkler80": 49.629
+        },
+        {
+          "h": 4,
+          "n": 780,
+          "ewma7_mae": 11.389,
+          "ewma7_cov80": 0.978,
+          "ewma7_winkler80": 66.598,
+          "med7_mae": 11.854,
+          "timestral_mae": 11.351,
+          "timestral_cov80": 0.776,
+          "timestral_winkler80": 49.959
+        },
+        {
+          "h": 5,
+          "n": 780,
+          "ewma7_mae": 11.42,
+          "ewma7_cov80": 0.983,
+          "ewma7_winkler80": 73.719,
+          "med7_mae": 11.881,
+          "timestral_mae": 11.431,
+          "timestral_cov80": 0.794,
+          "timestral_winkler80": 50.41
+        }
+      ],
+      "post_dip_bounce_back": [
+        {
+          "h": 1,
+          "n": 131,
+          "ewma7_mae": 11.797,
+          "ewma7_cov80": 0.702,
+          "ewma7_winkler80": 53.686,
+          "med7_mae": 12.348,
+          "timestral_mae": 11.934,
+          "timestral_cov80": 0.74,
+          "timestral_winkler80": 52.011
+        },
+        {
+          "h": 2,
+          "n": 125,
+          "ewma7_mae": 11.878,
+          "ewma7_cov80": 0.872,
+          "ewma7_winkler80": 55.408,
+          "med7_mae": 13.157,
+          "timestral_mae": 12.041,
+          "timestral_cov80": 0.76,
+          "timestral_winkler80": 55.41
+        },
+        {
+          "h": 3,
+          "n": 128,
+          "ewma7_mae": 12.767,
+          "ewma7_cov80": 0.922,
+          "ewma7_winkler80": 60.735,
+          "med7_mae": 13.599,
+          "timestral_mae": 12.896,
+          "timestral_cov80": 0.727,
+          "timestral_winkler80": 56.127
+        },
+        {
+          "h": 4,
+          "n": 133,
+          "ewma7_mae": 13.238,
+          "ewma7_cov80": 0.977,
+          "ewma7_winkler80": 67.749,
+          "med7_mae": 13.535,
+          "timestral_mae": 13.38,
+          "timestral_cov80": 0.752,
+          "timestral_winkler80": 56.503
+        },
+        {
+          "h": 5,
+          "n": 131,
+          "ewma7_mae": 12.964,
+          "ewma7_cov80": 0.969,
+          "ewma7_winkler80": 75.389,
+          "med7_mae": 13.905,
+          "timestral_mae": 13.287,
+          "timestral_cov80": 0.794,
+          "timestral_winkler80": 56.5
+        }
+      ]
+    }
+  }
+}

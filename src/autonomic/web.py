@@ -59,6 +59,7 @@ from autonomic.overnight import (
 )
 from autonomic.pilot import (
     PilotStore,
+    forecast_multiday_trajectory,
     forecast_recovery_evening,
     parse_gadgetbridge_or_garmin_json,
     parse_generic_wearable_csv,
@@ -1006,6 +1007,21 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
                         list(combined_map.values()),
                         target_date=str(t_date) if t_date else None,
                         encoder=state.get_encoder(),
+                    )
+                    self._send_json(res)
+                    return
+                if path == "/api/trajectory":
+                    df = records_to_df(list(body.get("rows", [])))
+                    metric = str(body.get("target_metric", "night_rmssd"))
+                    if metric not in ("night_rmssd", "resting_hr"):
+                        raise ValueError("target_metric must be 'night_rmssd' or 'resting_hr'.")
+                    raw_h = int(body.get("horizon", 5))
+                    horizon = max(1, min(raw_h, 7))
+                    res = forecast_multiday_trajectory(
+                        df,
+                        target_metric=metric,
+                        horizon=horizon,
+                        forecaster=state.get_forecaster(),
                     )
                     self._send_json(res)
                     return
