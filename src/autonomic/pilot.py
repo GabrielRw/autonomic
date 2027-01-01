@@ -520,3 +520,138 @@ class PilotStore:
             self.ratings_path.unlink()
         if self.store_dir.exists() and not any(self.store_dir.iterdir()):
             self.store_dir.rmdir()
+
+
+def forecast_multiday_trajectory(
+    df: pd.DataFrame,
+    target_metric: str = "night_rmssd",
+    horizon: int = 5,
+    forecaster: Any | None = None,
+    context_len: int = 56,
+) -> dict[str, Any]:
+    """Forecast a strictly causal multi day recovery trajectory with widening 80% bands.
+
+    Uses unmodified `Timestral-5M` (`prediction_length = horizon`, raw space) when `forecaster`
+    is supplied, or a deterministic mean reverting `EWMA7` + `sqrt(h)` uncertainty fallback when
+    running without PyTorch or model weights. Never reads values after the latest row.
+    """
+    h = max(1, min(int(horizon), 7))
+    if df.empty or target_metric not in df.columns:
+        raise ValueError(f"Missing target metric '{target_metric}' in dataframe.")
+
+    ordered = df.copy()
+    ordered["date"] = pd.to_datetime(ordered["date"]).dt.normalize()
+    ordered = ordered.sort_values("date").drop_duplicates(subset=["date"], keep="last")
+    if ordered.empty:
+        raise ValueError("No valid dates available for trajectory forecasting.")
+
+    last_date = pd.Timestamp(ordered["date"].iloc[-1]).normalize()
+    start_date = pd.Timestamp(ordered["date"].iloc[0]).normalize()
+    full_idx = pd.date_range(start_date, last_date, freq="D")
+    series = ordered.set_index("date")[target_metric].reindex(full_idx).astype(float)
+    vals = series.to_numpy(dtype=float)
+
+    finite = vals[np.isfinite(vals)]
+    if len(finite) == 0:
+        raise ValueError(f"No finite observations available for '{target_metric}'.")
+
+    tail28 = vals[-28:]
+    fin28 = tail28[np.isfinite(tail28)]
+    if len(fin28) >= 3:
+        med28 = float(np.median(fin28))
+        std28 = float(np.std(fin28, ddof=1)) if len(fin28) > 1 else 2.0
+    else:
+        med28 = float(np.median(finite))
+        std28 = float(np.std(finite, ddof=1)) if len(finite) > 1 else 2.0
+    min_spread = 1.0 if target_metric != "resting_hr" else 0.5
+    spread = max(std28, min_spread)
+    band_lo = round(med28 - 0.5 * spread, 3)
+    band_hi = round(med28 + 0.5 * spread, 3)
+
+    # Strictly causal history ending at last_date (display trailing 14 calendar days).
+    hist_tail = vals[-14:]
+    hist_idx = full_idx[-len(hist_tail) :]
+    history = [
+        {"date": str(d.date()), "value": (round(float(v), 3) if np.isfinite(v) else None)}
+        for d, v in zip(hist_idx, hist_tail)
+    ]
+
+    ctx = vals[-context_len:].copy()
+    n_valid = int(np.sum(np.isfinite(ctx)))
+    ew_series = pd.Series(ctx, dtype=float).ewm(span=7, min_periods=1, adjust=True).mean()
+    ew_val = float(ew_series.iloc[-1])
+
+    p10_arr: np.ndarray
+    p50_arr: np.ndarray
+    p90_arr: np.ndarray
+    engine: str
+
+    if forecaster is not None and n_valid >= 7:
+        try:
+            fc = forecaster.forecast(ctx, prediction_length=h, clip_nonnegative=False)
+        except TypeError:
+            fc = forecaster.forecast(ctx, prediction_length=h)
+        q_levels = [float(x) for x in fc.quantile_levels]
+        q_mat = np.asarray(fc.quantiles, dtype=float).reshape(h, len(q_levels))
+        i10 = int(np.argmin([abs(lv - 0.1) for lv in q_levels]))
+        i50 = int(np.argmin([abs(lv - 0.5) for lv in q_levels]))
+        i90 = int(np.argmin([abs(lv - 0.9) for lv in q_levels]))
+        p10_arr = q_mat[:, i10]
+        p50_arr = q_mat[:, i50]
+        p90_arr = q_mat[:, i90]
+        engine = "timestral_5m_multiday"
+    else:
+        # Deterministic mean reverting EWMA7 + sqrt(h) uncertainty fallback.
+        p10_arr = np.empty(h, dtype=float)
+        p50_arr = np.empty(h, dtype=float)
+        p90_arr = np.empty(h, dtype=float)
+        for step in range(1, h + 1):
+            decay = 0.72**step
+            mid = med28 + decay * (ew_val - med28)
+            half = 1.28155 * spread * float(np.sqrt(step))
+            p50_arr[step - 1] = mid
+            p10_arr[step - 1] = mid - half
+            p90_arr[step - 1] = mid + half
+        engine = "ewma7_mean_reversion_fallback"
+
+    # Guarantee monotonic quantile ordering (p10 <= p50 <= p90).
+    fc_rows: list[dict[str, Any]] = []
+    est_days_to_baseline: int | None = None
+    last_obs = float(finite[-1])
+    already_in_band = band_lo <= last_obs <= band_hi
+    if already_in_band:
+        est_days_to_baseline = 0
+    for step in range(1, h + 1):
+        lo_v = float(min(p10_arr[step - 1], p50_arr[step - 1]))
+        hi_v = float(max(p90_arr[step - 1], p50_arr[step - 1]))
+        mid_v = float(p50_arr[step - 1])
+        if est_days_to_baseline is None and band_lo <= mid_v <= band_hi:
+            est_days_to_baseline = step
+        fc_rows.append(
+            {
+                "date": str((last_date.date() + timedelta(days=step))),
+                "day_offset": step,
+                "p10": round(lo_v, 3),
+                "p50": round(mid_v, 3),
+                "p90": round(hi_v, 3),
+            }
+        )
+
+    return {
+        "target_metric": target_metric,
+        "origin_date": str(last_date.date()),
+        "horizon": h,
+        "engine": engine,
+        "history": history,
+        "baseline": {
+            "med28": round(med28, 3),
+            "std28": round(spread, 3),
+            "band_lo": band_lo,
+            "band_hi": band_hi,
+        },
+        "latest_value": round(last_obs, 3),
+        "already_in_baseline": bool(already_in_band),
+        "estimated_days_to_baseline": est_days_to_baseline,
+        "forecast": fc_rows,
+        "disclaimer": "Exploratory multi day trajectory; uncertainty widens past day 2.",
+    }

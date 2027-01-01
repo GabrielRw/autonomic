@@ -14,16 +14,16 @@
         "same_day_reverse_timing_rate": 0.3636
       },
       "noop_fork_ewma7": {
-        "evaluated_trials": 444,
-        "significant_fp_rate": 0.1734,
-        "loud_misleading_card_rate": 0.1734,
-        "same_day_reverse_timing_rate": 0.0
+        "evaluated_trials": 462,
+        "significant_fp_rate": 0.0887,
+        "loud_misleading_card_rate": 0.0887,
+        "same_day_reverse_timing_rate": 0.0238
       },
       "autonomic_timestral_5m": {
-        "evaluated_trials": 444,
-        "significant_fp_rate": 0.1802,
-        "loud_misleading_card_rate": 0.1802,
-        "same_day_reverse_timing_rate": 0.0
+        "evaluated_trials": 462,
+        "significant_fp_rate": 0.0952,
+        "loud_misleading_card_rate": 0.0952,
+        "same_day_reverse_timing_rate": 0.0281
       }
     },
     "whoop4_hrv_user_69_7e79": {
@@ -37,16 +37,16 @@
         "same_day_reverse_timing_rate": 0.3333
       },
       "noop_fork_ewma7": {
-        "evaluated_trials": 444,
-        "significant_fp_rate": 0.1329,
-        "loud_misleading_card_rate": 0.1329,
-        "same_day_reverse_timing_rate": 0.0
+        "evaluated_trials": 462,
+        "significant_fp_rate": 0.0476,
+        "loud_misleading_card_rate": 0.0476,
+        "same_day_reverse_timing_rate": 0.0108
       },
       "autonomic_timestral_5m": {
-        "evaluated_trials": 444,
-        "significant_fp_rate": 0.1532,
-        "loud_misleading_card_rate": 0.1532,
-        "same_day_reverse_timing_rate": 0.0
+        "evaluated_trials": 462,
+        "significant_fp_rate": 0.0584,
+        "loud_misleading_card_rate": 0.0584,
+        "same_day_reverse_timing_rate": 0.013
       }
     },
     "polar_dev_val_rmssd": {
@@ -60,16 +60,16 @@
         "same_day_reverse_timing_rate": 0.3312
       },
       "noop_fork_ewma7": {
-        "evaluated_trials": 458,
-        "significant_fp_rate": 0.1572,
-        "loud_misleading_card_rate": 0.1572,
-        "same_day_reverse_timing_rate": 0.0
+        "evaluated_trials": 462,
+        "significant_fp_rate": 0.0563,
+        "loud_misleading_card_rate": 0.0563,
+        "same_day_reverse_timing_rate": 0.0152
       },
       "autonomic_timestral_5m": {
-        "evaluated_trials": 458,
-        "significant_fp_rate": 0.1638,
-        "loud_misleading_card_rate": 0.1638,
-        "same_day_reverse_timing_rate": 0.0
+        "evaluated_trials": 462,
+        "significant_fp_rate": 0.0519,
+        "loud_misleading_card_rate": 0.0519,
+        "same_day_reverse_timing_rate": 0.013
       }
     }
   },
@@ -426,7 +426,7 @@
         "bias": 0.046,
         "cov80": 0.78,
         "winkler80": 102.89,
-        "total_latency_ms": 2.6
+        "total_latency_ms": 1.5
       },
       "timestral_5m": {
         "engine": "timestral_5m_surprise",
@@ -435,7 +435,7 @@
         "bias": 1.14,
         "cov80": 0.783,
         "winkler80": 102.542,
-        "total_latency_ms": 130.2
+        "total_latency_ms": 298.9
       }
     },
     "whoop4_user_69_7e79_rhr": {
@@ -446,7 +446,7 @@
         "bias": 0.0,
         "cov80": 0.787,
         "winkler80": 27.093,
-        "total_latency_ms": 0.3
+        "total_latency_ms": 0.4
       },
       "timestral_5m": {
         "engine": "timestral_5m_surprise",
@@ -455,7 +455,7 @@
         "bias": -0.509,
         "cov80": 0.794,
         "winkler80": 26.281,
-        "total_latency_ms": 85.0
+        "total_latency_ms": 232.4
       }
     },
     "whoop4_user_69_7e79_recovery": {
@@ -466,7 +466,7 @@
         "bias": 0.393,
         "cov80": 0.755,
         "winkler80": 87.114,
-        "total_latency_ms": 0.3
+        "total_latency_ms": 0.5
       },
       "timestral_5m": {
         "engine": "timestral_5m_surprise",
@@ -475,7 +475,7 @@
         "bias": 1.737,
         "cov80": 0.773,
         "winkler80": 86.328,
-        "total_latency_ms": 86.0
+        "total_latency_ms": 233.4
       }
     },
     "whoop5_user_0002_1aad_hrv": {
@@ -486,7 +486,7 @@
         "bias": 1.695,
         "cov80": 0.844,
         "winkler80": 44.882,
-        "total_latency_ms": 0.3
+        "total_latency_ms": 0.5
       },
       "timestral_5m": {
         "engine": "timestral_5m_surprise",
@@ -495,7 +495,7 @@
         "bias": 1.866,
         "cov80": 0.781,
         "winkler80": 44.774,
-        "total_latency_ms": 30.2
+        "total_latency_ms": 78.0
       }
     },
     "verified_track_a_holdout": {

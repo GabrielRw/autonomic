@@ -61,10 +61,29 @@ def _causal_ewma_residuals(series: dict[str, float], span: int = 7, min_prior: i
     return out
 
 
+def _welch_student_p(m1: float, v1: float, n1: int, m2: float, v2: float, n2: int) -> float:
+    """Two-sided Welch-Satterthwaite Student-t p-value via Wallace/Bailey t->z transform."""
+    if n1 < 2 or n2 < 2:
+        return 1.0
+    s1 = v1 / n1
+    s2 = v2 / n2
+    se2 = s1 + s2
+    if se2 <= 0:
+        return 1.0 if m1 == m2 else 0.0
+    t_abs = abs(m1 - m2) / math.sqrt(se2)
+    denom = (s1 * s1) / (n1 - 1) + (s2 * s2) / (n2 - 1)
+    df = (se2 * se2) / denom if denom > 0 else float(n1 + n2 - 2)
+    if df <= 0:
+        return 1.0
+    z = (1.0 - 1.0 / (4.0 * df)) * math.sqrt(df * math.log(1.0 + (t_abs * t_abs) / df))
+    return math.erfc(z / math.sqrt(2.0))
+
+
 def _effect_welch(
     yes_days: set[str],
     no_days: set[str],
     outcome_by_day: dict[str, float],
+    use_student_t: bool = False,
 ) -> dict[str, Any] | None:
     w = [v for d, v in outcome_by_day.items() if d in yes_days and math.isfinite(v)]
     wo = [v for d, v in outcome_by_day.items() if d in no_days and math.isfinite(v)]
@@ -79,12 +98,15 @@ def _effect_welch(
     pooled_var = ((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2)
     sp = math.sqrt(pooled_var) if pooled_var > 0 else 0.0
     cohens_d = (delta / sp) if sp > 0 else 0.0
-    se2 = v1 / n1 + v2 / n2
-    if se2 <= 0:
-        p = 1.0 if m1 == m2 else 0.0
+    if use_student_t:
+        p = _welch_student_p(m1, v1, n1, m2, v2, n2)
     else:
-        t = delta / math.sqrt(se2)
-        p = math.erfc(abs(t) / math.sqrt(2.0))
+        se2 = v1 / n1 + v2 / n2
+        if se2 <= 0:
+            p = 1.0 if m1 == m2 else 0.0
+        else:
+            t = delta / math.sqrt(se2)
+            p = math.erfc(abs(t) / math.sqrt(2.0))
     return {
         "mean_with": m1,
         "mean_without": m2,
@@ -102,10 +124,11 @@ def _best_lag(
     no_days: set[str],
     outcome_by_day: dict[str, float],
     lags: tuple[int, ...],
+    use_student_t: bool = False,
 ) -> dict[str, Any] | None:
     best: dict[str, Any] | None = None
     for lag in lags:
-        eff = _effect_welch(yes_days, no_days, _shift_day_map(outcome_by_day, lag))
+        eff = _effect_welch(yes_days, no_days, _shift_day_map(outcome_by_day, lag), use_student_t=use_student_t)
         if eff is None:
             continue
         if best is None or abs(eff["cohens_d"]) > abs(best["cohens_d"]):
@@ -252,22 +275,28 @@ def _monte_carlo_null_rates(
             if r_orig["lag"] == 0:
                 s["same_day"] += 1
 
-        r_fork = _best_lag(yes, no, ewma_res_map, lags=(1, 2))
+        r_fork = _best_lag(yes, no, ewma_res_map, lags=(0, 1, 2), use_student_t=True)
         if r_fork is not None:
             s = stats["noop_fork_ewma7"]
             s["eval"] += 1
-            if r_fork["significant"]:
+            p_lag_adj = min(1.0, r_fork["p_approx"] * 3.0)
+            if p_lag_adj < 0.05:
                 s["sig_fp"] += 1
-                s["loud_misleading"] += 1  # Fork ONLY shows loud cards when significant.
+                s["loud_misleading"] += 1  # Fork ONLY shows loud cards when BH/Bonferroni significant.
+            if p_lag_adj < 0.05 and r_fork["lag"] == 0:
+                s["same_day"] += 1
 
         if ts_res_map is not None:
-            r_ts = _best_lag(yes, no, ts_res_map, lags=(1, 2))
+            r_ts = _best_lag(yes, no, ts_res_map, lags=(0, 1, 2), use_student_t=True)
             if r_ts is not None:
                 s = stats["autonomic_timestral_5m"]
                 s["eval"] += 1
-                if r_ts["significant"]:
+                p_ts_adj = min(1.0, r_ts["p_approx"] * 3.0)
+                if p_ts_adj < 0.05:
                     s["sig_fp"] += 1
                     s["loud_misleading"] += 1
+                if p_ts_adj < 0.05 and r_ts["lag"] == 0:
+                    s["same_day"] += 1
 
     out: dict[str, Any] = {"n_trials": n_trials, "window_days": len(tail), "p_tag": p_tag}
     for k, s in stats.items():

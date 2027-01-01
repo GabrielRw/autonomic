@@ -819,6 +819,30 @@
           </div>
         </div>
       </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="control-row" style="margin-bottom:6px">
+          <div>
+            <h2>Multi Day Bounce Back (5d)</h2>
+            <p class="sub" style="margin-bottom:4px">Trailing 14 nights plus projected 5 day recovery trajectory and widening 80% uncertainty cone against your 28 day baseline band.</p>
+          </div>
+          <div class="control-group">
+            <span id="trajectoryStatusBadge" class="badge">Ready</span>
+            <span id="trajectoryEngineBadge" class="badge">Idle</span>
+            <button id="runTrajectoryBtn" type="button">Run 5d Forecast</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="trajectoryChart" viewBox="0 0 980 260" aria-label="Multi day bounce back trajectory chart"></svg>
+        </div>
+        <div class="legend-bar">
+          <span class="legend-item"><span class="swatch band" style="background:rgba(148,163,184,0.20);border:1px solid #94A3B8"></span>28 day baseline band</span>
+          <span class="legend-item"><span class="swatch dot" style="background:#0F172A"></span>Observed history</span>
+          <span class="legend-item"><span class="swatch" style="background:#0D9488"></span>5 day median forecast</span>
+          <span class="legend-item"><span class="swatch band" style="background:rgba(13,148,136,0.22);border:1px solid #0D9488"></span>80% uncertainty cone</span>
+        </div>
+        <p id="trajectoryDisclaimer" class="sub" style="margin:6px 0 0">Exploratory multi day trajectory; uncertainty widens past day 2.</p>
+      </div>
     </section>
 
     <!-- VIEW 2: INSIGHTS -->
@@ -1554,10 +1578,135 @@
         document.querySelectorAll(".rate-pill").forEach((b) => b.classList.remove("selected"));
         $("submitRatingBtn").disabled = true;
         renderCheckin();
+        await runTrajectory();
         await refreshStatus();
       } catch (err) {
         showError(err.message);
       }
+    }
+
+    async function runTrajectory() {
+      if (!state.rows.length) return;
+      try {
+        const metric = $("checkinMetric").value;
+        const data = await api("/api/trajectory", {
+          method: "POST",
+          body: JSON.stringify({ rows: state.rows, target_metric: metric, horizon: 5 }),
+        });
+        state.trajectoryResp = data;
+        renderTrajectory(data);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    function renderTrajectory(data) {
+      const svg = $("trajectoryChart");
+      if (!svg || !data) return;
+      svg.innerHTML = "";
+      const eb = $("trajectoryEngineBadge");
+      eb.className = data.engine === "timestral_5m_multiday" ? "badge live" : "badge";
+      eb.textContent = (data.engine || "ready").replace(/_/g, " ");
+      const sb = $("trajectoryStatusBadge");
+      const est = data.estimated_days_to_baseline;
+      if (data.already_in_baseline) {
+        sb.className = "badge live";
+        sb.textContent = "Inside baseline band";
+      } else if (est !== null && est !== undefined) {
+        sb.className = "badge warn";
+        sb.textContent = `Est return: day ${est}`;
+      } else {
+        sb.className = "badge";
+        sb.textContent = "Outside band past day 5";
+      }
+      if (data.disclaimer) $("trajectoryDisclaimer").textContent = data.disclaimer;
+
+      const hist = data.history || [];
+      const fc = data.forecast || [];
+      if (!hist.length || !fc.length) return;
+
+      const base = data.baseline || {};
+      const allVals = [];
+      hist.forEach((p) => { if (p.value !== null && p.value !== undefined) allVals.push(p.value); });
+      fc.forEach((p) => { allVals.push(p.p10, p.p50, p.p90); });
+      if (Number.isFinite(base.band_lo)) allVals.push(base.band_lo);
+      if (Number.isFinite(base.band_hi)) allVals.push(base.band_hi);
+      if (!allVals.length) return;
+
+      const W = 980, H = 260, ml = 52, mr = 24, mt = 18, mb = 32;
+      const plotW = W - ml - mr, plotH = H - mt - mb;
+      let yMin = Math.min(...allVals), yMax = Math.max(...allVals);
+      const pad = Math.max((yMax - yMin) * 0.14, 2);
+      yMin -= pad; yMax += pad;
+      const totalPts = hist.length + fc.length;
+      const sx = (i) => ml + (i / Math.max(totalPts - 1, 1)) * plotW;
+      const sy = (v) => mt + plotH - ((v - yMin) / Math.max(yMax - yMin, 1e-6)) * plotH;
+
+      // Baseline horizontal band
+      if (Number.isFinite(base.band_lo) && Number.isFinite(base.band_hi)) {
+        const yTop = sy(base.band_hi), yBot = sy(base.band_lo);
+        svg.appendChild(el("rect", { x: ml, y: yTop, width: plotW, height: Math.max(2, yBot - yTop), fill: "rgba(148,163,184,0.18)" }));
+        svg.appendChild(el("line", { x1: ml, y1: sy(base.med28), x2: W - mr, y2: sy(base.med28), stroke: "#94A3B8", "stroke-width": 1, "stroke-dasharray": "4 4" }));
+      }
+      // Divider at forecast origin
+      const origX = sx(hist.length - 1);
+      svg.appendChild(el("line", { x1: origX, y1: mt, x2: origX, y2: mt + plotH, stroke: "#CBD5E1", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+
+      // Y ticks
+      for (let t = 0; t <= 4; t++) {
+        const val = yMin + (t / 4) * (yMax - yMin);
+        const y = sy(val);
+        svg.appendChild(el("line", { x1: ml, y1: y, x2: W - mr, y2: y, stroke: "#F1F5F9", "stroke-width": 1 }));
+        svg.appendChild(el("text", { x: ml - 8, y: y + 4, "text-anchor": "end", "font-size": 10, fill: "#64748B" }, val.toFixed(0)));
+      }
+
+      // 80% uncertainty cone anchored at last observed history point
+      const lastHist = hist[hist.length - 1];
+      const anchorVal = (lastHist && lastHist.value !== null) ? lastHist.value : fc[0].p50;
+      const upper = [`${origX},${sy(anchorVal)}`];
+      const lower = [`${origX},${sy(anchorVal)}`];
+      fc.forEach((p, idx) => {
+        const x = sx(hist.length + idx);
+        upper.push(`${x},${sy(p.p90)}`);
+        lower.push(`${x},${sy(p.p10)}`);
+      });
+      svg.appendChild(el("polygon", {
+        points: upper.concat(lower.reverse()).join(" "),
+        fill: "rgba(13,148,136,0.20)",
+      }));
+
+      // History line + dots
+      let hd = "";
+      hist.forEach((p, i) => {
+        if (p.value === null || p.value === undefined) return;
+        const cmd = hd ? "L" : "M";
+        hd += `${cmd}${sx(i)},${sy(p.value)} `;
+      });
+      if (hd) svg.appendChild(el("path", { d: hd, fill: "none", stroke: "#0F172A", "stroke-width": 2 }));
+      hist.forEach((p, i) => {
+        if (p.value === null || p.value === undefined) return;
+        svg.appendChild(el("circle", { cx: sx(i), cy: sy(p.value), r: 3, fill: "#0F172A" }));
+      });
+
+      // Forecast median dashed line + dots
+      let fd = `M${origX},${sy(anchorVal)} `;
+      fc.forEach((p, idx) => {
+        fd += `L${sx(hist.length + idx)},${sy(p.p50)} `;
+      });
+      svg.appendChild(el("path", { d: fd, fill: "none", stroke: "#0D9488", "stroke-width": 2.2, "stroke-dasharray": "5 4" }));
+      fc.forEach((p, idx) => {
+        svg.appendChild(el("circle", { cx: sx(hist.length + idx), cy: sy(p.p50), r: 3.5, fill: "#0D9488" }));
+      });
+
+      // X axis labels
+      const labels = [
+        [0, hist[0].date.slice(5)],
+        [hist.length - 1, "Today"],
+        [hist.length + fc.length - 1, `+${fc.length}d`],
+      ];
+      labels.forEach(([i, txt]) => {
+        svg.appendChild(el("text", { x: sx(i), y: H - 10, "text-anchor": "middle", "font-size": 10, fill: "#64748B" }, txt));
+      });
     }
 
     async function submitRating() {
@@ -1578,10 +1727,135 @@
         state.forecastResp.locked = false;
         state.forecastResp.rating = data.rating;
         renderCheckin();
+        await runTrajectory();
         await refreshStatus();
       } catch (err) {
         showError(err.message);
       }
+    }
+
+    async function runTrajectory() {
+      if (!state.rows.length) return;
+      try {
+        const metric = $("checkinMetric").value;
+        const data = await api("/api/trajectory", {
+          method: "POST",
+          body: JSON.stringify({ rows: state.rows, target_metric: metric, horizon: 5 }),
+        });
+        state.trajectoryResp = data;
+        renderTrajectory(data);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    function renderTrajectory(data) {
+      const svg = $("trajectoryChart");
+      if (!svg || !data) return;
+      svg.innerHTML = "";
+      const eb = $("trajectoryEngineBadge");
+      eb.className = data.engine === "timestral_5m_multiday" ? "badge live" : "badge";
+      eb.textContent = (data.engine || "ready").replace(/_/g, " ");
+      const sb = $("trajectoryStatusBadge");
+      const est = data.estimated_days_to_baseline;
+      if (data.already_in_baseline) {
+        sb.className = "badge live";
+        sb.textContent = "Inside baseline band";
+      } else if (est !== null && est !== undefined) {
+        sb.className = "badge warn";
+        sb.textContent = `Est return: day ${est}`;
+      } else {
+        sb.className = "badge";
+        sb.textContent = "Outside band past day 5";
+      }
+      if (data.disclaimer) $("trajectoryDisclaimer").textContent = data.disclaimer;
+
+      const hist = data.history || [];
+      const fc = data.forecast || [];
+      if (!hist.length || !fc.length) return;
+
+      const base = data.baseline || {};
+      const allVals = [];
+      hist.forEach((p) => { if (p.value !== null && p.value !== undefined) allVals.push(p.value); });
+      fc.forEach((p) => { allVals.push(p.p10, p.p50, p.p90); });
+      if (Number.isFinite(base.band_lo)) allVals.push(base.band_lo);
+      if (Number.isFinite(base.band_hi)) allVals.push(base.band_hi);
+      if (!allVals.length) return;
+
+      const W = 980, H = 260, ml = 52, mr = 24, mt = 18, mb = 32;
+      const plotW = W - ml - mr, plotH = H - mt - mb;
+      let yMin = Math.min(...allVals), yMax = Math.max(...allVals);
+      const pad = Math.max((yMax - yMin) * 0.14, 2);
+      yMin -= pad; yMax += pad;
+      const totalPts = hist.length + fc.length;
+      const sx = (i) => ml + (i / Math.max(totalPts - 1, 1)) * plotW;
+      const sy = (v) => mt + plotH - ((v - yMin) / Math.max(yMax - yMin, 1e-6)) * plotH;
+
+      // Baseline horizontal band
+      if (Number.isFinite(base.band_lo) && Number.isFinite(base.band_hi)) {
+        const yTop = sy(base.band_hi), yBot = sy(base.band_lo);
+        svg.appendChild(el("rect", { x: ml, y: yTop, width: plotW, height: Math.max(2, yBot - yTop), fill: "rgba(148,163,184,0.18)" }));
+        svg.appendChild(el("line", { x1: ml, y1: sy(base.med28), x2: W - mr, y2: sy(base.med28), stroke: "#94A3B8", "stroke-width": 1, "stroke-dasharray": "4 4" }));
+      }
+      // Divider at forecast origin
+      const origX = sx(hist.length - 1);
+      svg.appendChild(el("line", { x1: origX, y1: mt, x2: origX, y2: mt + plotH, stroke: "#CBD5E1", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+
+      // Y ticks
+      for (let t = 0; t <= 4; t++) {
+        const val = yMin + (t / 4) * (yMax - yMin);
+        const y = sy(val);
+        svg.appendChild(el("line", { x1: ml, y1: y, x2: W - mr, y2: y, stroke: "#F1F5F9", "stroke-width": 1 }));
+        svg.appendChild(el("text", { x: ml - 8, y: y + 4, "text-anchor": "end", "font-size": 10, fill: "#64748B" }, val.toFixed(0)));
+      }
+
+      // 80% uncertainty cone anchored at last observed history point
+      const lastHist = hist[hist.length - 1];
+      const anchorVal = (lastHist && lastHist.value !== null) ? lastHist.value : fc[0].p50;
+      const upper = [`${origX},${sy(anchorVal)}`];
+      const lower = [`${origX},${sy(anchorVal)}`];
+      fc.forEach((p, idx) => {
+        const x = sx(hist.length + idx);
+        upper.push(`${x},${sy(p.p90)}`);
+        lower.push(`${x},${sy(p.p10)}`);
+      });
+      svg.appendChild(el("polygon", {
+        points: upper.concat(lower.reverse()).join(" "),
+        fill: "rgba(13,148,136,0.20)",
+      }));
+
+      // History line + dots
+      let hd = "";
+      hist.forEach((p, i) => {
+        if (p.value === null || p.value === undefined) return;
+        const cmd = hd ? "L" : "M";
+        hd += `${cmd}${sx(i)},${sy(p.value)} `;
+      });
+      if (hd) svg.appendChild(el("path", { d: hd, fill: "none", stroke: "#0F172A", "stroke-width": 2 }));
+      hist.forEach((p, i) => {
+        if (p.value === null || p.value === undefined) return;
+        svg.appendChild(el("circle", { cx: sx(i), cy: sy(p.value), r: 3, fill: "#0F172A" }));
+      });
+
+      // Forecast median dashed line + dots
+      let fd = `M${origX},${sy(anchorVal)} `;
+      fc.forEach((p, idx) => {
+        fd += `L${sx(hist.length + idx)},${sy(p.p50)} `;
+      });
+      svg.appendChild(el("path", { d: fd, fill: "none", stroke: "#0D9488", "stroke-width": 2.2, "stroke-dasharray": "5 4" }));
+      fc.forEach((p, idx) => {
+        svg.appendChild(el("circle", { cx: sx(hist.length + idx), cy: sy(p.p50), r: 3.5, fill: "#0D9488" }));
+      });
+
+      // X axis labels
+      const labels = [
+        [0, hist[0].date.slice(5)],
+        [hist.length - 1, "Today"],
+        [hist.length + fc.length - 1, `+${fc.length}d`],
+      ];
+      labels.forEach(([i, txt]) => {
+        svg.appendChild(el("text", { x: sx(i), y: H - 10, "text-anchor": "middle", "font-size": 10, fill: "#64748B" }, txt));
+      });
     }
 
     async function purgePilot() {
@@ -2200,6 +2474,7 @@
     $("demoBtn").addEventListener("click", loadDemo);
     $("fileInput").addEventListener("change", handleFileUpload);
     $("genForecastBtn").addEventListener("click", generateForecast);
+    $("runTrajectoryBtn").addEventListener("click", runTrajectory);
     $("checkinMetric").addEventListener("change", generateForecast);
     $("submitRatingBtn").addEventListener("click", submitRating);
     $("purgeBtn").addEventListener("click", purgePilot);
