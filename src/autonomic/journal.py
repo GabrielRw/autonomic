@@ -612,6 +612,13 @@ def _four_stat_pool_3d(seq: np.ndarray, valid: np.ndarray) -> np.ndarray:
     return out
 
 
+def _to_numpy_float32(obj: Any) -> np.ndarray:
+    """Convert a torch Tensor or array like object to a float32 NumPy array."""
+    if hasattr(obj, "detach"):
+        return np.asarray(obj.detach().float().cpu().numpy(), dtype=np.float32)
+    return np.asarray(obj, dtype=np.float32)
+
+
 def _extract_curve_embeddings(
     X_win: np.ndarray,
     encoder: Any | None = None,
@@ -619,9 +626,16 @@ def _extract_curve_embeddings(
 ) -> tuple[np.ndarray, str]:
     """Extract L2 normalized embeddings via win28 TimestralEncoder 4 stat pool or 6D z score cosine."""
     if encoder is not None:
-        import torch
+        from contextlib import nullcontext
 
-        with torch.inference_mode():
+        try:
+            import torch
+
+            ctx_mgr: Any = torch.inference_mode()
+        except ImportError:
+            ctx_mgr = nullcontext()
+
+        with ctx_mgr:
             dense_views, valid = encoder.extract_dense_views(
                 context=X_win.astype(np.float32),
                 observation_mask=None,
@@ -631,8 +645,12 @@ def _extract_curve_embeddings(
                 batch_size=32,
                 global_norm=None,
             )
-            seq_np = dense_views["combined"].detach().float().cpu().numpy()
-            val_np = valid.detach().cpu().numpy()
+            seq_np = _to_numpy_float32(dense_views["combined"])
+            val_np = (
+                valid.detach().cpu().numpy()
+                if hasattr(valid, "detach")
+                else np.asarray(valid)
+            )
             if seq_np.ndim == 4:
                 from timestral_ops.encoder import _pool_patch_embeddings
 

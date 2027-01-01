@@ -55,8 +55,6 @@ class _StubEncoder:
         self.last_window_len = None
 
     def extract_dense_views(self, context, shifts=(0,), **kwargs):  # noqa: ANN001, ANN003
-        import torch
-
         self.last_shifts = tuple(shifts)
         arr = np.asarray(context, dtype=np.float32)
         self.last_window_len = int(arr.shape[-1])
@@ -68,8 +66,8 @@ class _StubEncoder:
             seq[i, :, 0] = means[i, 0]
             seq[i, :, 1] = means[i, 1]
             seq[i, :, 2] = np.linspace(0.1, 0.4, 4, dtype=np.float32)
-        valid = torch.ones((n, 4), dtype=torch.bool)
-        return {"combined": torch.tensor(seq)}, valid
+        valid = np.ones((n, 4), dtype=bool)
+        return {"combined": seq}, valid
 
 
 def _make_daily_df(n_days: int = 20) -> pd.DataFrame:

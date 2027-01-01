@@ -383,12 +383,19 @@ def forecast_recovery_evening(
         model_version = MODEL_VERSION_TIMESTRAL
 
         if chronos_pipeline is not None:
-            import torch
+            try:
+                import torch
 
-            ctx_t = torch.tensor(ctx, dtype=torch.float32).unsqueeze(0)
-            with torch.inference_mode():
+                ctx_in: Any = torch.tensor(ctx, dtype=torch.float32).unsqueeze(0)
+                with torch.inference_mode():
+                    cb_q, _ = chronos_pipeline.predict_quantiles(
+                        ctx_in,
+                        prediction_length=1,
+                        quantile_levels=[0.1, 0.5, 0.9],
+                    )
+            except ImportError:
                 cb_q, _ = chronos_pipeline.predict_quantiles(
-                    ctx_t,
+                    ctx[np.newaxis, :].astype(np.float32),
                     prediction_length=1,
                     quantile_levels=[0.1, 0.5, 0.9],
                 )
