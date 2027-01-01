@@ -1,0 +1,84 @@
+{
+  "dataset": "BUT CGM v1.0.0 (5 minute ECG overnight curves)",
+  "n_nights": 100,
+  "n_participants": 40,
+  "imputation": {
+    "hr_gap6bins_30min": {
+      "n_nights": 100,
+      "n_points": 600,
+      "imputer_mae": 1.501,
+      "linear_mae": 1.509,
+      "ffill_mae": 2.22,
+      "mae_delta_vs_linear": -0.008,
+      "cov80": 0.855,
+      "median_ms_per_night": 10.84
+    },
+    "hr_gap12bins_60min": {
+      "n_nights": 100,
+      "n_points": 1200,
+      "imputer_mae": 1.853,
+      "linear_mae": 1.907,
+      "ffill_mae": 2.24,
+      "mae_delta_vs_linear": -0.054,
+      "cov80": 0.848,
+      "median_ms_per_night": 12.24
+    },
+    "rmssd_gap6bins_30min": {
+      "n_nights": 100,
+      "n_points": 600,
+      "imputer_mae": 6.638,
+      "linear_mae": 6.467,
+      "ffill_mae": 8.402,
+      "mae_delta_vs_linear": 0.171,
+      "cov80": 0.805,
+      "median_ms_per_night": 10.82
+    },
+    "rmssd_gap12bins_60min": {
+      "n_nights": 100,
+      "n_points": 1200,
+      "imputer_mae": 7.832,
+      "linear_mae": 8.143,
+      "ffill_mae": 9.578,
+      "mae_delta_vs_linear": -0.311,
+      "cov80": 0.806,
+      "median_ms_per_night": 11.01
+    }
+  },
+  "classification": {
+    "encoder": "timestral_ops_overnight_4stat",
+    "encode_total_ms": 232.27,
+    "tasks": {
+      "had_post_cutoff_meal": {
+        "n_nights": 100,
+        "n_participants": 40,
+        "pos_rate": 0.66,
+        "daily_summary_auroc": 0.633,
+        "morphology_6d_auroc": 0.546,
+        "timestral_enc_4stat_auroc": 0.617,
+        "fusion_50_50_auroc": 0.631
+      },
+      "had_activity": {
+        "n_nights": 100,
+        "n_participants": 40,
+        "pos_rate": 0.61,
+        "daily_summary_auroc": 0.438,
+        "morphology_6d_auroc": 0.435,
+        "timestral_enc_4stat_auroc": 0.459,
+        "fusion_50_50_auroc": 0.425
+      }
+    }
+  },
+  "personal_lora_check": {
+    "participant_id": "155",
+    "n_train": 15,
+    "n_test": 7,
+    "train_seconds_cpu": 1.06,
+    "losses": [
+      1.1888,
+      1.1985
+    ],
+    "zero_shot_mae": 2.369,
+    "lora_mae": 3.92,
+    "mae_delta": 1.551
+  }
+}

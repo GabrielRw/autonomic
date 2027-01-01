@@ -49,6 +49,14 @@ from autonomic.noop_connector import (
     detect_noop_sqlite,
     read_noop_sqlite,
 )
+from autonomic.overnight import (
+    bin_noop_sleep_curves,
+    generate_demo_overnight_curves,
+    match_overnight_shapes,
+    repair_overnight_curve,
+    summarize_night_morphology,
+    train_personal_overnight_adapter,
+)
 from autonomic.pilot import (
     PilotStore,
     forecast_recovery_evening,
@@ -1000,6 +1008,69 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
                         encoder=state.get_encoder(),
                     )
                     self._send_json(res)
+                    return
+                if path == "/api/overnight/analyze":
+                    mode = str(body.get("mode", "demo"))
+                    if mode == "noop_sqlite":
+                        raw_p = body.get("noop_db_path")
+                        target_p = Path(str(raw_p)).expanduser() if raw_p else default_noop_db_path()
+                        nights = bin_noop_sleep_curves(target_p, max_nights=30)
+                        source_label = "noop_sqlite_raw"
+                    else:
+                        nights = generate_demo_overnight_curves(n_nights=24, seed=42)
+                        source_label = "demo_overnight"
+                    if not nights:
+                        raise ValueError("No overnight sleep sessions with raw HR/RR curves found.")
+
+                    t_date = body.get("target_date")
+                    if t_date:
+                        idx_map = {str(ng["date"]): i for i, ng in enumerate(nights)}
+                        sel_i = idx_map.get(str(t_date), len(nights) - 1)
+                    else:
+                        sel_i = len(nights) - 1
+                    sel_ng = nights[sel_i]
+                    metric = str(body.get("metric", "hr"))
+                    if metric not in ("hr", "rmssd"):
+                        raise ValueError("metric must be 'hr' or 'rmssd'.")
+                    sim_bins_raw = body.get("simulate_gap_bins")
+                    sim_bins = int(sim_bins_raw) if sim_bins_raw is not None else None
+
+                    hr_arr = np.asarray([np.nan if v is None else float(v) for v in sel_ng["hr"]], dtype=float)
+                    rm_arr = np.asarray([np.nan if v is None else float(v) for v in sel_ng["rmssd"]], dtype=float)
+                    morph = summarize_night_morphology(hr_arr, rm_arr)
+                    repaired = repair_overnight_curve(
+                        hr_arr if metric == "hr" else rm_arr,
+                        imputer=state.get_imputer(),
+                        simulate_gap_bins=sim_bins,
+                    )
+                    encoder = state.get_encoder()
+                    shape_matches = match_overnight_shapes(
+                        nights, target_date=str(sel_ng["date"]), encoder=encoder, top_k=3
+                    )
+                    adapter = train_personal_overnight_adapter(
+                        nights, target_date=str(sel_ng["date"]), encoder=encoder, min_labeled=12
+                    )
+                    self._send_json(
+                        {
+                            "source": source_label,
+                            "metric": metric,
+                            "nights": [
+                                {"date": ng["date"], "tags": ng.get("tags", []), "n_bins": len(ng["hr"])}
+                                for ng in nights
+                            ],
+                            "selected": {
+                                "date": sel_ng["date"],
+                                "tags": sel_ng.get("tags", []),
+                                "bin_minutes": sel_ng.get("bin_minutes", 5),
+                                "hr": sel_ng["hr"],
+                                "rmssd": sel_ng["rmssd"],
+                            },
+                            "morphology": morph,
+                            "repair": repaired,
+                            "shape_matches": shape_matches,
+                            "personal_adapter": adapter,
+                        }
+                    )
                     return
                 if path == "/api/forecast":
                     res = run_blind_forecast(
