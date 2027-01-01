@@ -106,6 +106,35 @@ def test_whoop_csv_journal_api_and_oauth_helpers() -> None:
     assert "state=tok123" in url
 
 
+def test_whoop_cycles_real_world_edge_cases() -> None:
+    cycles_csv = (
+        "Cycle start time,Cycle end time,Heart rate variability (ms),Resting heart rate (bpm),"
+        "Sleep onset,Wake onset,Day Strain,Asleep duration (min),Sleep efficiency %\n"
+        # Open empty cycle (must be skipped)
+        "2026-12-04 23:41:00,,,,,,,\n"
+        # Strain only day with missing Wake onset (must be kept via Cycle end time)
+        "2026-12-03 00:00:00,2026-12-03 23:30:00,,,,,14.2,,\n"
+        # Collision on 2026-12-02: sparse row with 0.0 strain vs full scored row with 10.6 strain
+        "2026-12-02 23:50:00,2026-12-03 00:00:00,,,2026-12-02 00:10:00,2026-12-02 08:00:00,0.0,,\n"
+        "2026-12-02 00:10:00,2026-12-02 23:50:00,62.4,49,2026-12-02 00:10:00,2026-12-02 08:00:00,10.6,432,93\n"
+        # Normal earlier day
+        "2026-12-01 00:30:00,2026-12-01 23:55:00,55.0,52,2026-12-01 00:30:00,2026-12-01 07:30:00,7.8,390,88\n"
+    )
+    df = parse_whoop_cycles_csv(cycles_csv)
+    assert len(df) == 3
+    assert [str(d.date()) for d in df["date"]] == ["2026-12-01", "2026-12-02", "2026-12-03"]
+    # Scored row won collision on 2026-12-02 and covariates preserved.
+    r2 = df.iloc[1]
+    assert r2["night_rmssd"] == pytest.approx(62.4)
+    assert r2["resting_hr"] == pytest.approx(49.0)
+    assert r2["workout_dur_min"] == pytest.approx(10.6)
+    assert r2["sleep_duration"] == pytest.approx(432.0)
+    assert r2["sleep_efficiency"] == pytest.approx(93.0)
+    # Strain only row kept on 2026-12-03.
+    r3 = df.iloc[2]
+    assert r3["workout_dur_min"] == pytest.approx(14.2)
+
+
 def test_journal_store_crud_and_gdpr_purge(tmp_path: Path) -> None:
     store = JournalStore(tmp_path / "journal.db")
     store.upsert_entry("2026-12-01", "alcohol", 1, "dinner wine")
