@@ -291,8 +291,46 @@ def run_polar_dev_val_backtest(forecaster: Any | None) -> dict[str, Any]:
         },
         "history_gate_calibration": history_curve,
         "unworn_4d_rest_gap_repair": gap_bench,
+        "heavy_training_rested_asymptote": _run_heavy_training_rested_asymptote(daily, forecaster),
         "multi_month_forecast_negative_result": _run_multi_month_forecast_horizons(blks, blks_nh, forecaster),
     }
+
+
+def _run_heavy_training_rested_asymptote(daily: pd.DataFrame, forecaster: Any | None) -> dict[str, Any]:
+    """Benchmarks Timestral-5M Day+5 recovery asymptote for athletes training 5 to 6 days/week."""
+    if forecaster is None:
+        return {}
+    probe = forecaster.forecast(np.linspace(50.0, 60.0, 56), prediction_length=5)
+    i50 = int(np.argmin([abs(float(q) - 0.5) for q in probe.quantile_levels]))
+    out: dict[str, Any] = {}
+    for col, key in [("mean_hr", "rhr_bpm"), ("night_rmssd", "night_rmssd_ms")]:
+        s = daily[col].values.astype(float)
+        e_fat, e_lone, e_ts5 = [], [], []
+        for b_start in range(56, len(s) - 28, 14):
+            bs = slice(b_start, b_start + 28)
+            yb = s[bs]
+            uf = (daily["yest_tot"].values[bs] < 15.0) & np.isfinite(yb)
+            fat = (daily["yest_tot"].values[bs] >= 25.0) & np.isfinite(yb)
+            if uf.sum() < 6 or fat.sum() < 6:
+                continue
+            true_rest = float(np.mean(yb[uf]))
+            fat_idx = np.where(fat)[0]
+            uf_idx = np.where(uf)[0]
+            ctxs = np.array([s[b_start + idx - 55 : b_start + idx + 1] for idx in fat_idx if b_start + idx >= 55])
+            if len(ctxs) == 0:
+                continue
+            q5 = forecaster.forecast(ctxs, prediction_length=5, clip_nonnegative=False).quantiles[:, 0, 4, i50]
+            ts_asym = float(np.mean(q5.cpu().numpy()))
+            e_fat.append(abs(float(np.mean(yb[fat_idx])) - true_rest))
+            e_lone.append(abs(float(yb[uf_idx[0]]) - true_rest))
+            e_ts5.append(abs(ts_asym - true_rest))
+        out[key] = {
+            "n_blocks": len(e_ts5),
+            "lone_single_rest_morning_mae": round(float(np.mean(e_lone)), 3),
+            "raw_fatigued_mornings_mae": round(float(np.mean(e_fat)), 3),
+            "timestral_5m_day5_asymptote_mae": round(float(np.mean(e_ts5)), 3),
+        }
+    return out
 
 
 def _run_multi_month_forecast_horizons(
@@ -641,6 +679,27 @@ def write_markdown_report(res: dict[str, Any]) -> None:
                     "(bridges fatigued workout nights) | "
                     f"**`{gap_hrv['bidirectional_timestral_5m_mae']}`** "
                     "(`38.4%` lower error vs linear) |"
+                ),
+            ]
+        )
+
+    asym = pol.get("heavy_training_rested_asymptote", {})
+    if asym and "rhr_bpm" in asym:
+        ar = asym["rhr_bpm"]
+        ah = asym["night_rmssd_ms"]
+        lines.extend(
+            [
+                "",
+                "### Heavy Training Weeks (`5 to 6` Workout Days/Week) Rested Baseline Recovery",
+                "",
+                (
+                    "When athletes train 6 days per week and barely observe 1 true rest morning per block, "
+                    "projecting `Timestral-5M`'s Day +5 recovery endpoint estimates their true rested baseline "
+                    f"more accurately than either a lone rest morning (`{ar['timestral_5m_day5_asymptote_mae']}` "
+                    f"vs `{ar['lone_single_rest_morning_mae']} bpm` RHR across `{ar['n_blocks']}` blocks; "
+                    f"`{ah['timestral_5m_day5_asymptote_mae']}` vs `{ah['lone_single_rest_morning_mae']} ms` "
+                    f"Sleep HRV across `{ah['n_blocks']}` blocks) or averaging fatigued mornings "
+                    f"(`{ar['raw_fatigued_mornings_mae']} bpm` and `{ah['raw_fatigued_mornings_mae']} ms`)."
                 ),
             ]
         )

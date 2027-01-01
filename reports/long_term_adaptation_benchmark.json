@@ -119,6 +119,20 @@
         "bidirectional_timestral_5m_mae": 0.647
       }
     },
+    "heavy_training_rested_asymptote": {
+      "rhr_bpm": {
+        "n_blocks": 52,
+        "lone_single_rest_morning_mae": 2.608,
+        "raw_fatigued_mornings_mae": 1.143,
+        "timestral_5m_day5_asymptote_mae": 0.962
+      },
+      "night_rmssd_ms": {
+        "n_blocks": 50,
+        "lone_single_rest_morning_mae": 4.572,
+        "raw_fatigued_mornings_mae": 2.025,
+        "timestral_5m_day5_asymptote_mae": 1.847
+      }
+    },
     "multi_month_forecast_negative_result": {
       "rhr_bpm": {
         "overall_block_std": 3.21,

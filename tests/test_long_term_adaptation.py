@@ -55,6 +55,14 @@ def test_saved_benchmark_report_schema_and_honest_bounds() -> None:
     h3_hrv = mm["night_rmssd_ms"]["horizons"]["3_months"]
     assert h3_hrv["linear_slope_extrapolation_mae"] > h3_hrv["flat_current_baseline_mae"]
 
+    asym = pol["heavy_training_rested_asymptote"]
+    assert asym["rhr_bpm"]["timestral_5m_day5_asymptote_mae"] < asym["rhr_bpm"]["raw_fatigued_mornings_mae"]
+    assert asym["rhr_bpm"]["timestral_5m_day5_asymptote_mae"] < asym["rhr_bpm"]["lone_single_rest_morning_mae"]
+    assert (
+        asym["night_rmssd_ms"]["timestral_5m_day5_asymptote_mae"]
+        < asym["night_rmssd_ms"]["raw_fatigued_mornings_mae"]
+    )
+
 
 def test_fitness_age_negative_result_report_and_holdout_hygiene() -> None:
     src = FITNESS_AGE_SCRIPT.read_text(encoding="utf-8")

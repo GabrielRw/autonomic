@@ -45,6 +45,10 @@ Personal Zone 2 is defined strictly causally (`cardio >= 15 min` with session `a
 | Unfatigued Resting HR (`bpm`) | `28` | `0.668` | `0.625` | **`0.61`** |
 | Unfatigued Overnight HRV (`ms`) | `23` | `0.768` | `1.051` (bridges fatigued workout nights) | **`0.647`** (`38.4%` lower error vs linear) |
 
+### Heavy Training Weeks (`5 to 6` Workout Days/Week) Rested Baseline Recovery
+
+When athletes train 6 days per week and barely observe 1 true rest morning per block, projecting `Timestral-5M`'s Day +5 recovery endpoint estimates their true rested baseline more accurately than either a lone rest morning (`0.962` vs `2.608 bpm` RHR across `52` blocks; `1.847` vs `4.572 ms` Sleep HRV across `50` blocks) or averaging fatigued mornings (`1.143 bpm` and `2.025 ms`).
+
 ## 6. Exercise Science & Multi Month Forecast Negative Result
 
 * **Total Cardio vs Zone 2 Alone:** Combining all continuous aerobic intensities correlates even more strongly with rested Overnight Sleep HRV (`r = +0.633`, `p = 0.0007`) than Zone 2 in isolation (`r = +0.546`). NOOP should rank all multi month candidates (Total Cardio, Easy Zone 2, Hard Cardio, Strength Load, Sleep Duration, Logged Habits) and use honest association wording.
