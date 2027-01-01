@@ -89,11 +89,25 @@ def _finalize_phys_df(rows: list[dict[str, Any]], source: str) -> pd.DataFrame:
     for col in ("sleep_start", "sleep_end"):
         if col not in df.columns:
             df[col] = None
+    optional_cov_cols = [c for c in ("sleep_duration", "sleep_efficiency", "steps") if c in df.columns]
+    for c in optional_cov_cols:
+        df[c] = pd.to_numeric(df[c], errors="coerce")
+
+    # Prefer rows with more observed core fields when two cycles collide on the same calendar date.
+    df["_obs_score"] = (
+        df["night_rmssd"].notna().astype(int) * 4
+        + df["resting_hr"].notna().astype(int) * 4
+        + df["workout_dur_min"].notna().astype(int) * 1
+        + (df["sleep_duration"].notna().astype(int) if "sleep_duration" in df.columns else 0)
+    )
+    df["_sleep_end_sort"] = df["sleep_end"].fillna("").astype(str)
+    df["_strain_sort"] = df["workout_dur_min"].fillna(-1.0)
+    out_cols = CANONICAL_PHYS_COLS + optional_cov_cols
     return (
-        df[CANONICAL_PHYS_COLS]
-        .sort_values("date")
+        df.sort_values(["date", "_obs_score", "_sleep_end_sort", "_strain_sort"])
         .drop_duplicates(subset=["date"], keep="last")
-        .reset_index(drop=True)
+        .sort_values("date")
+        .reset_index(drop=True)[out_cols]
     )
 
 
@@ -117,35 +131,56 @@ def parse_whoop_cycles_csv(content: str) -> pd.DataFrame:
         return None
 
     wake_s = pick("wake onset", "cycle end time")
+    end_s = pick("cycle end time")
     cycle_s = pick("cycle start time", "date")
-    date_src = wake_s if wake_s is not None else cycle_s
-    if date_src is None:
+    if wake_s is None and end_s is None and cycle_s is None:
         raise ValueError("Whoop cycles CSV must include 'Wake onset' or 'Cycle start time'.")
 
     hrv_s = pick("heart rate variability (ms)", "hrv", "rmssd")
     rhr_s = pick("resting heart rate (bpm)", "rhr", "resting_hr")
     ss_s = pick("sleep onset", "sleep_start")
     se_s = pick("wake onset", "sleep_end")
-    strain_s = pick("day strain", "asleep duration (min)", "workout_dur_min")
+    strain_s = pick("day strain", "workout_dur_min")
+    sleep_dur_s = pick("asleep duration (min)", "sleep_duration")
+    sleep_eff_s = pick("sleep efficiency %", "sleep_efficiency")
 
     rows: list[dict[str, Any]] = []
     for i in range(len(df)):
-        raw_date = date_src.iloc[i]
-        if pd.isna(raw_date) or str(raw_date).strip() == "":
+        hrv_val = hrv_s.iloc[i] if hrv_s is not None else np.nan
+        rhr_val = rhr_s.iloc[i] if rhr_s is not None else np.nan
+        strain_val = strain_s.iloc[i] if strain_s is not None else np.nan
+        # Skip completely empty open in progress cycle rows.
+        if pd.isna(hrv_val) and pd.isna(rhr_val) and pd.isna(strain_val):
+            continue
+
+        # Per row date fallback: Wake onset, then Cycle end time, then Cycle start time.
+        raw_date: Any = None
+        for cand_s in (wake_s, end_s, cycle_s):
+            if cand_s is None:
+                continue
+            cand_v = cand_s.iloc[i]
+            if not pd.isna(cand_v) and str(cand_v).strip() != "":
+                raw_date = cand_v
+                break
+        if raw_date is None:
             continue
         dt = pd.to_datetime(raw_date, errors="coerce")
         if pd.isna(dt):
             continue
-        rows.append(
-            {
-                "date": dt.normalize(),
-                "night_rmssd": hrv_s.iloc[i] if hrv_s is not None else np.nan,
-                "resting_hr": rhr_s.iloc[i] if rhr_s is not None else np.nan,
-                "sleep_start": None if ss_s is None or pd.isna(ss_s.iloc[i]) else str(ss_s.iloc[i]),
-                "sleep_end": None if se_s is None or pd.isna(se_s.iloc[i]) else str(se_s.iloc[i]),
-                "workout_dur_min": strain_s.iloc[i] if strain_s is not None else np.nan,
-            }
-        )
+
+        item: dict[str, Any] = {
+            "date": dt.normalize(),
+            "night_rmssd": hrv_val,
+            "resting_hr": rhr_val,
+            "sleep_start": None if ss_s is None or pd.isna(ss_s.iloc[i]) else str(ss_s.iloc[i]),
+            "sleep_end": None if se_s is None or pd.isna(se_s.iloc[i]) else str(se_s.iloc[i]),
+            "workout_dur_min": strain_val,
+        }
+        if sleep_dur_s is not None:
+            item["sleep_duration"] = sleep_dur_s.iloc[i]
+        if sleep_eff_s is not None:
+            item["sleep_efficiency"] = sleep_eff_s.iloc[i]
+        rows.append(item)
     return _finalize_phys_df(rows, source="whoop_csv")
 
 
