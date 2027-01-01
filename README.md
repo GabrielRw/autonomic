@@ -56,6 +56,7 @@ For technical integration patterns and compliance guardrails, see [docs/integrat
 ## Reports & Artifacts
 
 * [docs/noop_proposal.md](docs/noop_proposal.md): ready to share proposal for `ryanbr/noop` covering external Push Protocol v1.0 integration and four deterministic `StrandAnalytics` upgrades.
+* [docs/noop_community_launch.md](docs/noop_community_launch.md): ready to publish `ryanbr/noop` PR body, `r/NoopBand` post, and NOOP Discord draft linked to our verified Swift and Kotlin fork branch.
 * [docs/research_findings.md](docs/research_findings.md): verified Tier 1 forecasting, Honest Journal, device provenance, and episode retrieval upgrades alongside Tier 2 directional findings and honest nulls.
 * [reports/decision_summary.md](reports/decision_summary.md): executive verdicts, recommendations, and limitations across all 4 tracks.
 * [reports/dataset_audit.md](reports/dataset_audit.md): SHA256 verification of all 966 lightweight `BUT CGM` CSVs, joint coverage funnel, dinner timing, and dataset comparison.
