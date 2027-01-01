@@ -22,7 +22,7 @@ Autonomic now speaks both NOOP local data paths with zero cloud upload and zero 
 Once connected, NOOP users get optional local extras outside the core app:
 
 * Blind morning check in (1 to 5 subjective readiness gate before revealing tonight's 80% prediction interval from unmodified `Timestral-5M` weights, running offline on CPU).
-* Dual channel honest journal impact estimates with 95% bootstrap confidence intervals, pre episode frozen baselines, and joint OLS co occurrence adjustment.
+* Dual channel honest journal impact estimates with 95% bootstrap confidence intervals, pre episode frozen baselines, joint OLS co occurrence adjustment, and automatic prior day Effort tiers (`prior_rest_day`, `prior_moderate_effort`, `prior_high_effort`) requiring zero manual journal logging.
 * Retrospective bidirectional gap filling (`TimestralImputer`) for missing nights with explicit `is_imputed` flags and uncertainty bands.
 * Exploratory similar past episode matching labeled strictly as historical context (never automated classification).
 

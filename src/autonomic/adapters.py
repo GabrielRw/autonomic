@@ -89,7 +89,7 @@ def _finalize_phys_df(rows: list[dict[str, Any]], source: str) -> pd.DataFrame:
     for col in ("sleep_start", "sleep_end"):
         if col not in df.columns:
             df[col] = None
-    optional_cov_cols = [c for c in ("sleep_duration", "sleep_efficiency", "steps") if c in df.columns]
+    optional_cov_cols = [c for c in ("sleep_duration", "sleep_efficiency", "steps", "daily_strain") if c in df.columns]
     for c in optional_cov_cols:
         df[c] = pd.to_numeric(df[c], errors="coerce")
 
@@ -180,6 +180,14 @@ def parse_whoop_cycles_csv(content: str) -> pd.DataFrame:
             item["sleep_duration"] = sleep_dur_s.iloc[i]
         if sleep_eff_s is not None:
             item["sleep_efficiency"] = sleep_eff_s.iloc[i]
+        if strain_s is not None and pd.notna(strain_val):
+            try:
+                eff_val = max(0.0, min(100.0, float(strain_val) * (100.0 / 21.0)))
+                item["daily_strain"] = round(eff_val, 2)
+            except (TypeError, ValueError):
+                item["daily_strain"] = np.nan
+        elif strain_s is not None:
+            item["daily_strain"] = np.nan
         rows.append(item)
     return _finalize_phys_df(rows, source="whoop_csv")
 
