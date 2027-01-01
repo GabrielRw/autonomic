@@ -42,6 +42,15 @@ Open `http://127.0.0.1:8765` to explore three interactive workflows on either th
 * **Blind Morning Check In:** generates a causal bedtime cutoff forecast locked behind a 1 to 5 subjective energy rating gate before revealing the 80% prediction interval.
 * **History Repair:** fills interior missing HRV or resting HR gaps with bidirectional uncertainty bands, simulates 5 day gap benchmarks, and exports a CSV with explicit `is_imputed` flags.
 * **Episode Review:** detects contiguous recovery dips strictly from causal 28 day median z scores.
+* **Honest Journal:** auto detects Garmin GDPR JSON/CSV, Whoop `physiological_cycles.csv`, and Whoop `journal_entries.csv` exports (plus optional Whoop OAuth2 API v2 helpers and `garminconnect` local sync). Computes trend adjusted `Timestral-5M` forecast surprise associations with 95% bootstrap confidence intervals and co occurrence warnings, and retrieves similar past recovery episodes via frozen `timestral-ops` embeddings.
+
+![Autonomic Studio Honest Journal](assets/honest_journal.png)
+
+For a minimalist 5 second morning terminal workflow:
+
+```bash
+autonomic-checkin --demo
+```
 
 For technical integration patterns and compliance guardrails, see [docs/integrations.md](docs/integrations.md).
 
@@ -58,7 +67,7 @@ For technical integration patterns and compliance guardrails, see [docs/integrat
 
 ## Repository Layout
 
-* `src/autonomic/`: data loaders (`data_polar.py`, `data_but_cgm.py`, `data_lifesnaps.py`), beat quality and 5 minute RMSSD (`hrv_signals.py`), metrics and paired bootstraps (`metrics.py`), Track A models (`models_track_a.py`), Track B grouped CV (`features_track_b.py`), Track D windows and purged splits (`track_d_events.py`), the local first silent pilot engine (`pilot.py`), and the local web app (`web.py` + `static/index.html`).
+* `src/autonomic/`: data loaders (`data_polar.py`, `data_but_cgm.py`, `data_lifesnaps.py`), canonical Garmin and Whoop adapters (`adapters.py`), SQLite Honest Journal and episode similarity engine (`journal.py`), beat quality and 5 minute RMSSD (`hrv_signals.py`), metrics and paired bootstraps (`metrics.py`), Track A models (`models_track_a.py`), Track B grouped CV (`features_track_b.py`), Track D windows and purged splits (`track_d_events.py`), the local first silent pilot engine (`pilot.py`), terminal check in CLI (`cli_checkin.py`), and the local web app (`web.py` + `static/index.html`).
 * `scripts/`:
   * `01_download_and_verify.py`: reproduces initial verification baselines and `103001` sample check.
   * `download_but_csvs.py`: downloads the 966 lightweight `BUT CGM` CSVs (excludes multi GB binary ECG/ACC HDF5 files) and verifies SHA256 hashes.

@@ -1,11 +1,13 @@
 """Local web application backend for Autonomic Studio.
 
-Provides three privacy first workflows powered by unmodified Timestral-5M weights
-(with deterministic statistical fallbacks when torch, timestral, or cached weights
-are unavailable):
+Provides four privacy first workflows powered by unmodified Timestral-5M weights
+and timestral-ops (with deterministic statistical fallbacks when torch, timestral,
+or cached weights are unavailable):
   1. Blind morning check in with immutable local forecast storage and 1 to 5 rating gate.
   2. Retrospective wearable HRV history gap repair and simulated gap benchmarking.
   3. Contiguous stressor episode review using strictly causal 28 day z scores.
+  4. Honest Journal: Garmin/Whoop imports, trend adjusted surprise associations, and
+     nearest neighbor episode similarity via timestral-ops embeddings.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import secrets
 import tempfile
 import threading
 import time
@@ -27,6 +30,17 @@ from urllib.parse import urlparse
 import numpy as np
 import pandas as pd
 
+from autonomic.adapters import (
+    WhoopOAuthConfig,
+    build_whoop_auth_url,
+    detect_and_parse_upload,
+)
+from autonomic.journal import (
+    JournalStore,
+    compute_journal_associations,
+    find_similar_episodes,
+    generate_demo_journal_bundle,
+)
 from autonomic.pilot import (
     PilotStore,
     forecast_recovery_evening,
@@ -81,6 +95,11 @@ class AutonomicAppState:
     _forecaster_checked: bool = field(default=False, init=False, repr=False)
     _imputer: Any | None = field(default=None, init=False, repr=False)
     _imputer_checked: bool = field(default=False, init=False, repr=False)
+    _encoder: Any | None = field(default=None, init=False, repr=False)
+    _encoder_checked: bool = field(default=False, init=False, repr=False)
+
+    def journal_store(self) -> JournalStore:
+        return JournalStore(self.pilot_dir / "journal.db")
 
     def get_forecaster(self) -> Any | None:
         if not self.enable_models:
@@ -124,6 +143,26 @@ class AutonomicAppState:
                         self._imputer = None
             return self._imputer
 
+    def get_encoder(self) -> Any | None:
+        if not self.enable_models:
+            return None
+        with self._lock:
+            if not self._encoder_checked:
+                self._encoder_checked = True
+                source, local_only = _resolve_model_source(self.cache_dir, allow_download=self.allow_download)
+                if source is not None and local_only:
+                    try:
+                        from timestral_ops.encoder import TimestralEncoder
+
+                        self._encoder = TimestralEncoder.from_pretrained(
+                            source,
+                            device="cpu",
+                            local_files_only=True,
+                        )
+                    except Exception:
+                        self._encoder = None
+            return self._encoder
+
     def status(self) -> dict[str, Any]:
         source, local_only = _resolve_model_source(self.cache_dir, allow_download=self.allow_download)
         has_source = source is not None and self.enable_models
@@ -146,6 +185,8 @@ class AutonomicAppState:
         store = PilotStore(self.pilot_dir)
         forecasts = store._read_jsonl(store.forecasts_path)
         ratings = store._read_jsonl(store.ratings_path)
+        j_entries = self.journal_store().list_entries()
+        whoop_cfg = WhoopOAuthConfig.from_env()
         return {
             "app": "Autonomic Studio",
             "mode": "timestral_5m_cpu" if has_timestral else "statistical_fallback",
@@ -154,8 +195,11 @@ class AutonomicAppState:
             "enable_models": self.enable_models,
             "forecaster_ready": has_timestral,
             "imputer_ready": has_imputer,
+            "encoder_ready": has_imputer,
+            "whoop_oauth_configured": whoop_cfg is not None,
             "pilot_forecasts_count": len(forecasts),
             "pilot_ratings_count": len(ratings),
+            "journal_entries_count": len(j_entries),
             "pilot_dir": str(self.pilot_dir),
         }
 
@@ -716,12 +760,38 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
             if path == "/api/status":
                 self._send_json(state.status())
                 return
+            if path == "/api/whoop/status":
+                cfg = WhoopOAuthConfig.from_env()
+                if cfg is not None:
+                    auth_url = build_whoop_auth_url(cfg, secrets.token_urlsafe(16))
+                    self._send_json(
+                        {
+                            "configured": True,
+                            "auth_url": auth_url,
+                            "redirect_uri": cfg.redirect_uri,
+                            "message": "Whoop OAuth2 credentials detected. Ready to connect.",
+                        }
+                    )
+                else:
+                    self._send_json(
+                        {
+                            "configured": False,
+                            "auth_url": None,
+                            "message": (
+                                "Set WHOOP_CLIENT_ID and WHOOP_CLIENT_SECRET for live OAuth2 sync, "
+                                "or upload physiological_cycles.csv and journal_entries.csv directly."
+                            ),
+                        }
+                    )
+                return
             if path == "/api/demo":
-                df = generate_demo_athlete_df(n_days=60, seed=42)
+                df, demo_entries = generate_demo_journal_bundle(n_days=90, seed=42)
                 self._send_json(
                     {
-                        "name": "Synthetic 60 day athlete",
+                        "name": "Synthetic 90 day Garmin/Whoop athlete",
+                        "source": "demo",
                         "rows": df_to_records(df),
+                        "journal_entries": demo_entries,
                     }
                 )
                 return
@@ -732,11 +802,75 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
             try:
                 body = self._read_json()
                 if path == "/api/parse":
-                    df = parse_uploaded_payload(
-                        str(body.get("filename", "")),
-                        str(body.get("content", "")),
+                    fname = str(body.get("filename", ""))
+                    content = str(body.get("content", ""))
+                    parsed = detect_and_parse_upload(fname, content)
+                    if parsed["kind"] == "journal":
+                        entries = parsed["entries"]
+                        added = state.journal_store().upsert_many(entries)
+                        self._send_json(
+                            {
+                                "kind": "journal",
+                                "name": fname,
+                                "source": parsed["source"],
+                                "imported_count": added,
+                                "journal_entries": state.journal_store().list_entries(),
+                            }
+                        )
+                        return
+                    self._send_json(
+                        {
+                            "kind": "physiology",
+                            "name": fname,
+                            "source": parsed["source"],
+                            "rows": df_to_records(parsed["df"]),
+                        }
                     )
-                    self._send_json({"name": str(body.get("filename", "upload")), "rows": df_to_records(df)})
+                    return
+                if path == "/api/journal/tag":
+                    entry = state.journal_store().upsert_entry(
+                        date=str(body.get("date", "")),
+                        tag=str(body.get("tag", "")),
+                        value=int(body.get("value", 1)),
+                        notes=str(body.get("notes", "")),
+                        source="manual",
+                    )
+                    self._send_json(
+                        {
+                            "entry": entry,
+                            "journal_entries": state.journal_store().list_entries(),
+                        }
+                    )
+                    return
+                if path == "/api/journal/associations":
+                    df = records_to_df(list(body.get("rows", [])))
+                    entries = list(body.get("journal_entries", []))
+                    # Merge persisted manual tags if caller passed none or wants combined view.
+                    persisted = state.journal_store().list_entries()
+                    combined_map: dict[tuple[str, str], dict[str, Any]] = {}
+                    for e in entries + persisted:
+                        combined_map[(str(e["date"]), str(e["tag"]))] = e
+                    res = compute_journal_associations(
+                        df,
+                        list(combined_map.values()),
+                        forecaster=state.get_forecaster(),
+                        min_samples=int(body.get("min_samples", 5)),
+                    )
+                    self._send_json(res)
+                    return
+                if path == "/api/journal/similar":
+                    df = records_to_df(list(body.get("rows", [])))
+                    entries = list(body.get("journal_entries", []))
+                    persisted = state.journal_store().list_entries()
+                    combined_map = {(str(e["date"]), str(e["tag"])): e for e in entries + persisted}
+                    t_date = body.get("target_date")
+                    res = find_similar_episodes(
+                        df,
+                        list(combined_map.values()),
+                        target_date=str(t_date) if t_date else None,
+                        encoder=state.get_encoder(),
+                    )
+                    self._send_json(res)
                     return
                 if path == "/api/forecast":
                     res = run_blind_forecast(
@@ -758,6 +892,7 @@ def make_handler(state: AutonomicAppState) -> type[BaseHTTPRequestHandler]:
                     return
                 if path == "/api/purge":
                     PilotStore(state.pilot_dir).purge_all()
+                    state.journal_store().purge_all()
                     self._send_json({"purged": True, **state.status()})
                     return
                 if path == "/api/repair":
