@@ -617,6 +617,7 @@
             <button id="genForecastBtn" class="primary" type="button">Generate Locked Forecast</button>
           </div>
 
+          <div id="sourceSwitchBanner" class="banner info"></div>
           <div id="forecastLockArea"></div>
 
           <div id="ratingControls" style="display:none;margin-top:10px">
@@ -783,7 +784,7 @@
                 <th>Tag</th>
                 <th>n</th>
                 <th>Surprise (ms)</th>
-                <th>RHR</th>
+                <th>RHR Surprise (95% CI)</th>
                 <th>Verdict</th>
               </tr>
             </thead>
@@ -797,7 +798,7 @@
           <div class="control-row" style="margin-bottom:4px">
             <div>
               <h2>Similar Past Episodes</h2>
-              <p class="sub" style="margin-bottom:6px">Cosine similarity over causal 14 day HRV and RHR curves via timestral-ops embeddings.</p>
+              <p id="similarSubtitle" class="sub" style="margin-bottom:6px">Exploratory historical context only; not automated classification. Cosine similarity over causal 28 day HRV and RHR curves.</p>
             </div>
             <span id="simEngineBadge" class="badge">Ready</span>
           </div>
@@ -1023,14 +1024,27 @@
         tb.innerHTML = '<tr><td colspan="5" style="color:var(--ink-muted)">No logged journal tags yet.</td></tr>';
       } else {
         tb.innerHTML = items.map((r) => {
-          const vCls = r.verdict.includes("lower") ? "verdict-neg" : (r.verdict.includes("higher") ? "verdict-pos" : "verdict-neu");
+          const vl = r.verdict.toLowerCase();
+          const vCls = (vl.includes("lower hrv") || vl.includes("elevated hr") || vl.includes("likely strain") || vl.includes("likely composite strain"))
+            ? "verdict-neg"
+            : ((vl.includes("higher hrv") || vl.includes("recovery boost") || vl.includes("lower hr") || vl.includes("lower composite")) ? "verdict-pos" : "verdict-neu");
           const sTxt = r.rmssd_surprise_mean !== null ? `${r.rmssd_surprise_mean > 0 ? "+" : ""}${r.rmssd_surprise_mean.toFixed(1)} [${r.ci_lo.toFixed(1)}, ${r.ci_hi.toFixed(1)}]` : "n/a";
-          const rTxt = r.rhr_surprise_mean !== null ? `${r.rhr_surprise_mean > 0 ? "+" : ""}${r.rhr_surprise_mean.toFixed(1)} bpm` : "n/a";
+          const subParts = [];
+          if (r.frozen_rmssd_surprise !== null && r.frozen_rmssd_surprise !== undefined) {
+            subParts.push(`Frozen: ${r.frozen_rmssd_surprise > 0 ? "+" : ""}${r.frozen_rmssd_surprise.toFixed(1)} ms`);
+          }
+          if (r.ols_rmssd_effect !== null && r.ols_rmssd_effect !== undefined) {
+            subParts.push(`OLS: ${r.ols_rmssd_effect > 0 ? "+" : ""}${r.ols_rmssd_effect.toFixed(1)} ms`);
+          }
+          const subHtml = subParts.length ? `<div style="font-size:10.5px;color:var(--ink-muted)">${subParts.join(" | ")}</div>` : "";
+          const rTxt = (r.rhr_surprise_mean !== null && r.rhr_ci_lo !== null && r.rhr_ci_lo !== undefined)
+            ? `${r.rhr_surprise_mean > 0 ? "+" : ""}${r.rhr_surprise_mean.toFixed(1)} [${r.rhr_ci_lo.toFixed(1)}, ${r.rhr_ci_hi.toFixed(1)}] bpm`
+            : (r.rhr_surprise_mean !== null ? `${r.rhr_surprise_mean > 0 ? "+" : ""}${r.rhr_surprise_mean.toFixed(1)} bpm` : "n/a");
           const coNote = r.co_occurring_tags && r.co_occurring_tags.length ? `<div style="font-size:10.5px;color:var(--ink-muted)">Often with: ${r.co_occurring_tags.join(", ")}</div>` : "";
           return `<tr>
             <td><strong>${r.tag}</strong>${coNote}</td>
             <td>${r.n_scored}</td>
-            <td>${sTxt}</td>
+            <td>${sTxt}${subHtml}</td>
             <td>${rTxt}</td>
             <td><span class="verdict-pill ${vCls}">${r.verdict}</span></td>
           </tr>`;
@@ -1060,7 +1074,10 @@
 
       scored.forEach((r, idx) => {
         const y = mt + idx * rowH + 17;
-        const color = r.verdict.includes("lower") ? "#E11D48" : (r.verdict.includes("higher") ? "#0D9488" : "#64748B");
+        const vl = r.verdict.toLowerCase();
+        const color = (vl.includes("lower hrv") || vl.includes("elevated hr") || vl.includes("likely strain") || vl.includes("likely composite strain"))
+          ? "#E11D48"
+          : ((vl.includes("higher hrv") || vl.includes("recovery boost")) ? "#0D9488" : "#64748B");
         svg.appendChild(el("text", { x: ml - 8, y: y + 3.5, "text-anchor": "end", "font-size": 11, "font-weight": 600, fill: "#0F172A" }, r.tag));
         svg.appendChild(el("line", { x1: sx(r.ci_lo), y1: y, x2: sx(r.ci_hi), y2: y, stroke: color, "stroke-width": 2.4, "stroke-linecap": "round" }));
         svg.appendChild(el("circle", { cx: sx(r.rmssd_surprise_mean), cy: y, r: 4.5, fill: color, stroke: "#FFFFFF", "stroke-width": 1.2 }));
@@ -1085,8 +1102,11 @@
 
     function renderSimilar(data) {
       const sb = $("simEngineBadge");
-      sb.className = data.engine === "timestral_ops_embeddings" ? "badge live" : "badge";
+      sb.className = data.engine === "timestral_ops_win28_4stat" ? "badge live" : "badge";
       sb.textContent = `${data.engine.replace(/_/g, " ")} (${data.latency_ms} ms)`;
+      if (data.disclaimer) {
+        $("similarSubtitle").textContent = `${data.disclaimer} Cosine similarity over causal 28 day HRV and RHR curves.`;
+      }
 
       const sel = $("episodeSelect");
       const eps = data.episodes || [];
@@ -1193,13 +1213,25 @@
       const area = $("forecastLockArea");
       const meta = $("forecastMetaList");
       const rateBox = $("ratingControls");
+      const swBanner = $("sourceSwitchBanner");
       const resp = state.forecastResp;
       if (!resp) {
         area.innerHTML = '<p style="font-size:12.5px;color:var(--ink-muted)">Generate a locked forecast once a dataset is loaded.</p>';
         rateBox.style.display = "none";
+        swBanner.className = "banner info";
+        swBanner.textContent = "";
         meta.innerHTML = "";
         drawCheckinChart([], null);
         return;
+      }
+
+      const switched = Boolean(resp.source_switch_detected || (state.revealedForecast && state.revealedForecast.source_switch_detected));
+      if (switched) {
+        swBanner.className = "banner info show";
+        swBanner.textContent = "Device or recording source switch detected on the latest reading. Treat Day 0 deviation alerts cautiously.";
+      } else {
+        swBanner.className = "banner info";
+        swBanner.textContent = "";
       }
 
       const unit = resp.target_metric === "resting_hr" ? "bpm" : "ms";

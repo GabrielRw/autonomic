@@ -134,8 +134,9 @@ def test_associations_detect_signal_null_rare_and_cooccurrence() -> None:
     res = compute_journal_associations(df, entries, forecaster=None, min_samples=5, n_resamples=1000, seed=42)
     by_tag = {r["tag"]: r for r in res["associations"]}
 
-    assert by_tag["alcohol"]["verdict"] == "Likely lower HRV vs expected"
+    assert by_tag["alcohol"]["verdict"] == "Likely strain (lower HRV and higher HR)"
     assert by_tag["alcohol"]["ci_hi"] < 0.0
+    assert by_tag["alcohol"]["rhr_ci_lo"] > 0.0
     assert "late_social" in by_tag["alcohol"]["co_occurring_tags"]
 
     # Magnesium is deliberately confounded with low cycle days, yet surprise stays null under EWMA7.

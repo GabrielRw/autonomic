@@ -225,16 +225,19 @@ def df_to_records(df: pd.DataFrame) -> list[dict[str, Any]]:
     for _, row in work.iterrows():
         ss = row.get("sleep_start")
         se = row.get("sleep_end")
-        out.append(
-            {
-                "date": str(row["date"].date()),
-                "night_rmssd": _clean_float(row.get("night_rmssd")),
-                "resting_hr": _clean_float(row.get("resting_hr")),
-                "sleep_start": None if ss is None or str(ss).lower() in ("none", "nan", "nat", "") else str(ss),
-                "sleep_end": None if se is None or str(se).lower() in ("none", "nan", "nat", "") else str(se),
-                "workout_dur_min": _clean_float(row.get("workout_dur_min")),
-            }
-        )
+        item: dict[str, Any] = {
+            "date": str(row["date"].date()),
+            "night_rmssd": _clean_float(row.get("night_rmssd")),
+            "resting_hr": _clean_float(row.get("resting_hr")),
+            "sleep_start": None if ss is None or str(ss).lower() in ("none", "nan", "nat", "") else str(ss),
+            "sleep_end": None if se is None or str(se).lower() in ("none", "nan", "nat", "") else str(se),
+            "workout_dur_min": _clean_float(row.get("workout_dur_min")),
+        }
+        for src_col in ("source", "rec_source"):
+            if src_col in work.columns:
+                sv = row.get(src_col)
+                item[src_col] = None if sv is None or str(sv).lower() in ("none", "nan", "nat", "") else str(sv)
+        out.append(item)
     return out
 
 
@@ -406,6 +409,7 @@ def run_blind_forecast(
             "model_version": rec["model_version"],
             "prior_nights_count": rec["prior_nights_count"],
             "age_last_reading_days": rec["age_last_reading_days"],
+            "source_switch_detected": bool(rec.get("source_switch_detected", False)),
             "latency_ms": 0.0,
             "history": history,
         }
@@ -447,6 +451,7 @@ def run_blind_forecast(
         "model_version": record.model_version,
         "prior_nights_count": record.prior_nights_count,
         "age_last_reading_days": record.age_last_reading_days,
+        "source_switch_detected": bool(record.source_switch_detected),
         "latency_ms": latency_ms,
         "history": history,
     }

@@ -202,7 +202,8 @@ def test_journal_and_whoop_endpoints(tmp_path: Path) -> None:
             {"rows": demo["rows"], "journal_entries": demo["journal_entries"]},
         )
         assert code == 200
-        assert sim["engine"] == "normalized_curve_cosine"
+        assert sim["engine"] == "z_score_vector_cosine_6d"
+        assert "Exploratory historical context" in sim["disclaimer"]
         assert len(sim["matches"]) >= 1
 
         code, purged = _http_json(f"{base}/api/purge", {})
