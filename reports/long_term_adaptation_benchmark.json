@@ -1,0 +1,241 @@
+{
+  "benchmark": "long_term_aerobic_adaptation_zone2",
+  "null_fpr_calibration": {
+    "n_trials": 1000,
+    "n_days": 845,
+    "nominal_alpha": 0.05,
+    "fpr_naive_sliding_daily_pct": 76.2,
+    "fpr_28d_block_raw_pct": 43.3,
+    "fpr_28d_block_linear_detrended_pct": 23.6,
+    "fpr_28d_block_first_differenced_pct": 6.9
+  },
+  "polar_dev_val": {
+    "split": "Dev+Val iloc[:845] (2023-01-01 to 2025-04-24); holdout iloc[845:1057] untouched",
+    "measured_days": 798,
+    "n_28d_blocks_rhr": 30,
+    "n_28d_blocks_night_rmssd": 25,
+    "high_vs_low_zone2_rhr": {
+      "high_z2_min_per_wk": 90.3,
+      "low_z2_min_per_wk": 38.5,
+      "high_z2_unfatigued_rhr_bpm": 63.83,
+      "low_z2_unfatigued_rhr_bpm": 66.11,
+      "delta_bpm": -2.28,
+      "welch_p": 0.0505
+    },
+    "high_vs_low_zone2_night_rmssd": {
+      "high_z2_min_per_wk": 91.0,
+      "low_z2_min_per_wk": 41.1,
+      "high_z2_unfatigued_night_rmssd_ms": 101.73,
+      "low_z2_unfatigued_night_rmssd_ms": 97.38,
+      "delta_ms": 4.35,
+      "welch_p": 0.0694
+    },
+    "high_vs_low_zone2_morning_rmssd": {
+      "high_z2_unfatigued_rmssd_ms": 112.12,
+      "low_z2_unfatigued_rmssd_ms": 103.63,
+      "delta_ms": 8.48
+    },
+    "correlations": {
+      "zone2_vs_rhr_raw_block": {
+        "r": -0.332,
+        "p": 0.0731
+      },
+      "zone2_vs_rhr_linear_detrended": {
+        "r": -0.415,
+        "p": 0.0228
+      },
+      "zone2_vs_rhr_first_differenced": {
+        "r": -0.357,
+        "p": 0.0571
+      },
+      "high_hr_cardio_vs_rhr_raw_block": {
+        "r": -0.11,
+        "p": 0.5635
+      },
+      "total_cardio_all_zones_vs_night_rmssd_raw_block": {
+        "r": 0.633,
+        "p": 0.0007
+      },
+      "zone2_vs_night_rmssd_raw_block": {
+        "r": 0.546,
+        "p": 0.0047
+      },
+      "zone2_vs_night_rmssd_linear_detrended": {
+        "r": 0.317,
+        "p": 0.1222
+      },
+      "zone2_vs_night_rmssd_first_differenced": {
+        "r": 0.389,
+        "p": 0.0604
+      },
+      "non_cardio_vs_night_rmssd_raw_block": {
+        "r": -0.327,
+        "p": 0.1108
+      }
+    },
+    "history_gate_calibration": [
+      {
+        "weeks": 8,
+        "blocks": 2,
+        "rhr_sign_agreement_pct": 58.6,
+        "night_rmssd_sign_agreement_pct": 75.0
+      },
+      {
+        "weeks": 12,
+        "blocks": 3,
+        "rhr_sign_agreement_pct": 78.6,
+        "night_rmssd_sign_agreement_pct": 78.3
+      },
+      {
+        "weeks": 16,
+        "blocks": 4,
+        "rhr_sign_agreement_pct": 77.8,
+        "night_rmssd_sign_agreement_pct": 86.4
+      },
+      {
+        "weeks": 24,
+        "blocks": 6,
+        "rhr_sign_agreement_pct": 92.0,
+        "night_rmssd_sign_agreement_pct": 90.0
+      },
+      {
+        "weeks": 36,
+        "blocks": 9,
+        "rhr_sign_agreement_pct": 95.5,
+        "night_rmssd_sign_agreement_pct": 94.1
+      }
+    ],
+    "unworn_4d_rest_gap_repair": {
+      "mean_hr": {
+        "n_blocks": 28,
+        "observed_only_mae": 0.668,
+        "linear_interp_mae": 0.625,
+        "bidirectional_timestral_5m_mae": 0.61
+      },
+      "night_rmssd": {
+        "n_blocks": 23,
+        "observed_only_mae": 0.768,
+        "linear_interp_mae": 1.051,
+        "bidirectional_timestral_5m_mae": 0.647
+      }
+    },
+    "heavy_training_rested_asymptote": {
+      "rhr_bpm": {
+        "n_blocks": 52,
+        "lone_single_rest_morning_mae": 2.608,
+        "raw_fatigued_mornings_mae": 1.143,
+        "timestral_5m_day5_asymptote_mae": 0.962
+      },
+      "night_rmssd_ms": {
+        "n_blocks": 50,
+        "lone_single_rest_morning_mae": 4.572,
+        "raw_fatigued_mornings_mae": 2.025,
+        "timestral_5m_day5_asymptote_mae": 1.847
+      }
+    },
+    "multi_month_forecast_negative_result": {
+      "rhr_bpm": {
+        "overall_block_std": 3.21,
+        "horizons": {
+          "1_month": {
+            "n_origins": 21,
+            "flat_current_baseline_mae": 2.25,
+            "linear_slope_extrapolation_mae": 2.48,
+            "conditional_known_future_cardio_mae": 2.06,
+            "unconditional_timestral_5m_mae": 2.04,
+            "timestral_5m_cov80_pct": 85.7,
+            "timestral_5m_mean_80_band_width": 8.42
+          },
+          "3_months": {
+            "n_origins": 19,
+            "flat_current_baseline_mae": 2.71,
+            "linear_slope_extrapolation_mae": 4.03,
+            "conditional_known_future_cardio_mae": 2.5,
+            "unconditional_timestral_5m_mae": 2.36,
+            "timestral_5m_cov80_pct": 94.7,
+            "timestral_5m_mean_80_band_width": 10.34
+          },
+          "6_months": {
+            "n_origins": 16,
+            "flat_current_baseline_mae": 2.58,
+            "linear_slope_extrapolation_mae": 7.04,
+            "conditional_known_future_cardio_mae": 2.45,
+            "unconditional_timestral_5m_mae": 2.42,
+            "timestral_5m_cov80_pct": 93.8,
+            "timestral_5m_mean_80_band_width": 12.85
+          }
+        }
+      },
+      "night_rmssd_ms": {
+        "overall_block_std": 6.05,
+        "horizons": {
+          "1_month": {
+            "n_origins": 16,
+            "flat_current_baseline_mae": 2.75,
+            "linear_slope_extrapolation_mae": 3.66,
+            "conditional_known_future_cardio_mae": 2.87,
+            "unconditional_timestral_5m_mae": 3.08,
+            "timestral_5m_cov80_pct": 75.0,
+            "timestral_5m_mean_80_band_width": 11.95
+          },
+          "3_months": {
+            "n_origins": 14,
+            "flat_current_baseline_mae": 4.82,
+            "linear_slope_extrapolation_mae": 7.76,
+            "conditional_known_future_cardio_mae": 4.66,
+            "unconditional_timestral_5m_mae": 5.11,
+            "timestral_5m_cov80_pct": 50.0,
+            "timestral_5m_mean_80_band_width": 13.83
+          },
+          "6_months": {
+            "n_origins": 11,
+            "flat_current_baseline_mae": 5.79,
+            "linear_slope_extrapolation_mae": 12.52,
+            "conditional_known_future_cardio_mae": 5.22,
+            "unconditional_timestral_5m_mae": 6.24,
+            "timestral_5m_cov80_pct": 54.5,
+            "timestral_5m_mean_80_band_width": 14.85
+          }
+        }
+      }
+    }
+  },
+  "cohort_guardrails": {
+    "whoop_4_heavy_lifter_user_69_7e79": {
+      "total_workouts": 264,
+      "strength_workouts": 158,
+      "strength_minutes_total": 9784.0,
+      "naive_all_sport_zone2_min_per_wk": 42.5,
+      "true_aerobic_zone2_min_per_wk": 12.2,
+      "naive_zone2_vs_rhr_r": 0.219,
+      "naive_zone2_vs_rhr_p": 0.3393,
+      "guardrail_decision": "Suppressed false Zone 2 card (true aerobic dose 12.2 min/wk < 30 min/wk threshold; 60% of workouts are heavy lifting)"
+    },
+    "whoop_5_short_history_user_0002_1aad": {
+      "measured_nights": 80,
+      "required_nights_for_building": 84,
+      "guardrail_decision": "Gated as Calibrating (62 measured nights < 84 day / 12 week minimum)"
+    },
+    "lifesnaps_fitbit_cohort": {
+      "eligible_users_56plus_nights": 23,
+      "total_28d_blocks_rhr": 92,
+      "total_28d_blocks_rmssd": 69,
+      "naive_raw_zone1_vs_rhr": {
+        "r": 0.331,
+        "p": 0.0013
+      },
+      "naive_raw_zone1_vs_rmssd": {
+        "r": -0.002,
+        "p": 0.9898
+      },
+      "filtered_steady_aerobic_vs_rhr": {
+        "r": -0.034,
+        "p": 0.7509
+      },
+      "filtered_steady_aerobic_vs_rmssd": {
+        "r": 0.226,
+        "p": 0.0619
+      }
+    }
+  }
+}

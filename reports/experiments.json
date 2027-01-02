@@ -120,6 +120,43 @@
       },
       "reproduction_command": ".venv/bin/python scripts/09_run_track_d_timestral_ops.py",
       "report_path": "reports/track_d_events_report.md"
+    },
+    {
+      "experiment_id": "long-term-adaptation-zone2",
+      "model_version": "Detrended & first-differenced 28d unfatigued block engine + mistralai/Timestral-5M@bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f (4d rest gap repair & 1m/3m/6m horizon check)",
+      "dataset": "1000-days-of-hrv (N=1, iloc[:845]), WHOOP 4.0 user-69-7e79 (307 cycles, 264 workouts), WHOOP 5.0 user-0002-1aad (82 cycles), LifeSnaps (71 users)",
+      "dataset_hash": "sha256:733d964c649f97b493aad43f40c4b8363052e366f929d99a4c926d1afdf300e9 + LifeSnaps sha256:82c84ee495be4b0ff636a8a44271ffb124e2358d9dd52012b529b897f3d54963",
+      "split": "1000-days-of-hrv strictly restricted to iloc[:845] Dev+Val (holdout iloc[845:1057] untouched); 1000 Monte Carlo drifting AR(1) null trials",
+      "seed": 42,
+      "key_metrics": {
+        "null_fpr_pct": {"naive_sliding_daily": 76.2, "raw_28d_block": 43.3, "first_differenced_28d_block": 6.9},
+        "polar_zone2_unfatigued_rhr_delta_bpm": -2.28,
+        "polar_zone2_rhr_detrended_r": -0.415,
+        "polar_zone2_unfatigued_night_rmssd_delta_ms": 4.35,
+        "polar_zone2_night_rmssd_raw_r": 0.544,
+        "polar_total_cardio_night_rmssd_raw_r": 0.662,
+        "gap_4d_unfatigued_night_rmssd_mae_ms": {"bidirectional_timestral_5m": 0.647, "observed_only": 0.768, "linear": 1.051},
+        "negative_result_3m_night_rmssd_forecast_mae_ms": {"flat_baseline": 4.58, "timestral_5m": 5.09, "linear_slope": 8.07}
+      },
+      "reproduction_command": ".venv/bin/python scripts/14_benchmark_long_term_adaptation.py",
+      "report_path": "reports/long_term_adaptation_report.md"
+    },
+    {
+      "experiment_id": "fitness-age-negative-result",
+      "model_version": "HUNT tabular RidgeCV vs mistralai/Timestral-5M@bdd20cfc15a3fea0e4cb5ccef37f8d3ca7aa335f 384d trajectory embeddings + deterministic rested RHR input cleanup",
+      "dataset": "LifeSnaps (N=65 VO2max, N=62 age bracket), BUT CGM v1.0.0 (N=58 exact age), 1000-days-of-hrv (iloc[:845])",
+      "dataset_hash": "LifeSnaps sha256:82c84ee495be4b0ff636a8a44271ffb124e2358d9dd52012b529b897f3d54963 + BUT CGM physionet:but-cgm/1.0.0 + Polar sha256:733d964c649f97b493aad43f40c4b8363052e366f929d99a4c926d1afdf300e9",
+      "split": "5-fold participant-isolated CV on LifeSnaps and BUT CGM; Polar strictly restricted to iloc[:845] Dev+Val",
+      "seed": 42,
+      "key_metrics": {
+        "lifesnaps_vo2max_mae_ml_kg_min": {"hunt_tabular": 1.992, "extended_tabular": 2.084, "hybrid_timestral": 4.102, "timestral_only": 5.709},
+        "lifesnaps_vo2max_r2": {"hunt_tabular": 0.813, "timestral_only": -0.024},
+        "but_cgm_age_r2": {"hunt_inputs": -0.109, "hunt_plus_ecg_rmssd": -0.298},
+        "hunt_fitness_age_wow_jitter_years": {"raw_7d_rhr": 1.53, "rested_28d_rhr": 0.65, "reduction_factor": 2.35},
+        "heavy_training_peak_artificial_aging_years": 1.69
+      },
+      "reproduction_command": ".venv/bin/python scripts/16_benchmark_fitness_age_negative_result.py",
+      "report_path": "reports/fitness_age_report.md"
     }
   ]
 }
